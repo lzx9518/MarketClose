@@ -35,22 +35,33 @@ test('回放使用同一套校验逻辑',async()=>{
  assert.match(d.trace.join(' '),/退回修订/)
  assert.deepEqual(validate(d),[])
 })
-test('Dify HTTP 请求及响应字段（模拟服务）',async()=>{
- const previous=global.fetch,key=process.env.DIFY_API_KEY
+test('Gemini 直接接收场景提示词，忽略思考段落并解析 JSON',async()=>{
+ const {callGemini,textModel}=require('../editor')
+ const key=process.env.GEMINI_API_KEY
  try{
-  process.env.DIFY_API_KEY='test-key'
-  global.fetch=async(url,request)=>{
-   assert.equal(url.pathname,'/v1/workflows/run')
+  process.env.GEMINI_API_KEY='test-key'
+  const result=await generate(item,ctx=>callGemini(ctx,async(url,request)=>{
+   assert.match(url,/generativelanguage[.]googleapis[.]com.*:generateContent$/)
+   assert.equal(request.headers['x-goog-api-key'],'test-key')
    const body=JSON.parse(request.body)
-   assert.equal(JSON.parse(body.inputs.payload).item.facts,item.facts)
-   assert.equal(body.response_mode,'blocking')
-   return Response.json({data:{status:'succeeded',outputs:{result:JSON.stringify({action:'draft',...draft(item)})}}})
-  }
-  assert.equal((await generate(item)).engine,'Dify 工作流')
+   assert.equal(JSON.parse(body.contents[0].parts[0].text).item.facts,item.facts)
+   assert.match(body.systemInstruction.parts[0].text,/股票/)
+   assert.deepEqual(body.generationConfig.responseSchema.required,['action','title','body','reason'])
+   return Response.json({candidates:[{content:{parts:[{thought:true,text:'ignored'},{text:JSON.stringify({action:'draft',...draft(item),reason:''})}]}}]})
+  }))
+  assert.equal(result.engine,'Gemini · '+textModel)
+  await assert.rejects(()=>callGemini({item,observations:[]},async()=>new Response('private',{status:429})),/额度/)
+  await assert.rejects(()=>callGemini({item,observations:[]},async()=>Response.json({})),/没有返回文案/)
  }finally{
-  global.fetch=previous
-  if(key===undefined)delete process.env.DIFY_API_KEY;else process.env.DIFY_API_KEY=key
+  if(key===undefined)delete process.env.GEMINI_API_KEY;else process.env.GEMINI_API_KEY=key
  }
+})
+test('只识别系统已开启的回环代理',()=>{
+ const {localProxy}=require('../network')
+ const settings='  HTTPSEnable : 1\n  HTTPSProxy : 127.0.0.1\n  HTTPSPort : 7897'
+ assert.equal(localProxy(settings),'http://127.0.0.1:7897')
+ assert.equal(localProxy(settings.replace('127.0.0.1','external.example')),null)
+ assert.equal(localProxy(settings.replace('Enable : 1','Enable : 0')),null)
 })
 const {briefs,fromBrief,checkBrief,imagePrompt,pageCount}=require('../web/recipes.js')
 for(const [k,[label]] of briefs.entries())test(label+' · 本地和提示词共用资料',()=>{
@@ -93,4 +104,52 @@ test('Gemini 只发送选定页，不传文档图片（模拟接口）',async()=
   })
   assert.equal(r.type,'image/png')
  }finally{if(key===undefined)delete process.env.GEMINI_API_KEY;else process.env.GEMINI_API_KEY=key}
+})
+
+const sina=require('../sina')
+const {sourceBrief}=require('../web/recipes')
+test('新浪榜单去重，移除分享参数，拒绝非新浪地址',()=>{
+ const url='https://finance.sina.com.cn/test/2026-01-07/doc-example.shtml'
+ const list=sina.rank('var channel_='+JSON.stringify({data:[{url,title:'选题'},{url:url+'?from=share',title:'重复'},{url:'https://example.org',title:'其他'}]})+';')
+ assert.equal(list.length,1)
+ assert.equal(list[0].url,url)
+ assert.throws(()=>sina.link('https://finance.sina.cn.example.org/test/2026-01-07/doc-example.shtml'))
+ assert.throws(()=>sina.link(url.replace('01-07','02-31')))
+})
+test('网页与移动版文章提取正文，排除页尾推荐',async()=>{
+ const text='交流会的详细活动安排已在官网公布。'
+ for(const part of ['<section class="art_pic_card art_content">','<div id="artibody">']){
+  const d=await sina.story('https://finance.sina.cn/tech/2026-01-07/detail-example.d.html?vt=4',async()=>'<h1>活动消息</h1>'+part+'<p>'+text+'</p>责任编辑<p>另一篇不相关的信息与推荐</p>')
+  assert.equal(d.facts,text)
+  assert.equal(d.date,'2026-01-07')
+  assert.equal(d.sample,false)
+ }
+})
+test('截图按日期合并事件，换行不拆开中文，竖版保留全部日期',()=>{
+ const data=['财经事件','2026-01-05 周一','活动甲；','活动乙','2026-01-06 周二','此处是一条超过原来日历单行限制的消息，换行处需要拼','接正确。'].map((t,y)=>({t,y}))
+ const d=sina.prepareScan(data,3)
+ assert.equal(d.date,'2026-01-05')
+ assert.match(d.facts,/活动甲；活动乙\n2026-01-06周二 .+拼接正确/)
+ const brief=sourceBrief(create(d))
+ assert.equal(brief.facts,d.facts)
+ assert.deepEqual(validate(brief),[])
+ assert.throws(()=>sina.prepareScan([],3))
+})
+test('新闻排版选择整句，保留原始摘录供核对',()=>{
+ const facts='长'.repeat(110)+'。\n第二条完整的新闻。'
+ const d=sourceBrief({...samples[2],sample:false,title:'活动消息',facts})
+ assert.equal(d.originalFacts,facts)
+ assert.equal(d.facts,'第二条完整的新闻。')
+})
+test('日线取相邻交易日，拒绝未收盘、日期错位或缺少前日数据',async()=>{
+ const today=new Date('2026-01-07T14:00:00+08:00')
+ const rows=[{day:'2026-01-05',close:100},{day:'2026-01-06',close:98},{day:'2026-01-07',close:101}]
+ const load=async()=>JSON.stringify(rows)
+ const d=await sina.market('',load,today)
+ assert.equal(d.date,'2026-01-06')
+ assert.equal(d.quotes[0].change,'-2.00%')
+ assert.deepEqual(validate(create(d)),[])
+ await assert.rejects(sina.market('2026-01-07',load,today))
+ await assert.rejects(sina.market('2026-01-05',load,today))
+ await assert.rejects(sina.market('',async url=>JSON.stringify(url.includes('sh000001')?[{day:'2026-01-02',close:99},rows[0]]:rows),today),/未对齐/)
 })

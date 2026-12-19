@@ -45,6 +45,7 @@ function paint(c,s){
   items.forEach((t,i)=>{
    const [value,...rest]=t.split(/\s+/).reverse()
    text(rest.reverse().join(' '),68,1034+108*i,46,ink,500,600)
+   if(s.quotes?.[i])text(s.quotes[i].close+'点',654,1032+108*i,36,pale,500,310,'right')
    text(value,1010,1038+108*i,66,bright,600,330,'right')
    rule(1070+i*108)
   })
@@ -186,8 +187,12 @@ function paintVertical(canvas,d,page=0,scale=1){
    const y=(rows.length<4?740:432)+i*pitch
    box(60,y,960,pitch-22,panel,23)
    const m=k===6&&row.match(/^(\S+)\s+(.+)$/)
-   if(m){print(m[1],92,y+65,37,accent,600,817);wrap(m[2],92,y+125,18,43,48,880)}
-   else wrap(row,99,y+76,17,48,55,872)
+   const value=m?m[2]:row
+   const width=m?22:24, n=Math.ceil(Array.from(value).length/width)
+   const height=pitch-22, head=m?Math.min(62,height*.29):0
+   const step=Math.min(52,(height-head-14)/n)
+   if(m)print(m[1],92,y+head-5,Math.min(37,head*.74),accent,600,817)
+   wrap(value,92,y+head+(height-head-step*n)/2+step*.79,width,Math.min(39,step*.84),step,880)
   })
  }
  line(65,1754,1015,1754,muted)

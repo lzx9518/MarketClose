@@ -1,6 +1,9 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path')
 const {execFile}=require('node:child_process')
+const sina=require('./sina')
 const {runEditor}=require('./web/core.js')
+const {callGemini,textModel}=require('./editor')
+const {configureNetwork}=require('./network')
 const {model,generateImage}=require('./gemini')
 const refDir=path.join(__dirname,'.local-refs')
 const port=Number(process.env.PORT||4387)
@@ -23,7 +26,7 @@ function article(html){
  return [...new Set(parts)].slice(0,4).join('\n')
 }
 function readPublic(url){
- return new Promise((resolve,reject)=>execFile('/usr/bin/curl',['-q','-fsS','--max-time','15','--max-filesize','3500000',url],{maxBuffer:3500000,timeout:17000},(e,v)=>e?reject(Error('国家统计局暂时无法访问，请稍后重试或手动录入。')):resolve(v)))
+ return new Promise((resolve,reject)=>execFile('/usr/bin/curl',['-q','-fsS','--max-time','15','--max-filesize','3500000',url],{maxBuffer:3500000,timeout:17000,env:{LANG:'en_US.UTF-8'}},(e,v)=>e?reject(Error('国家统计局暂时无法访问，请稍后重试或手动录入。')):resolve(v)))
 }
 function verifyInput(data){
  const item={scene:data.scene}
@@ -32,23 +35,20 @@ function verifyInput(data){
   if(typeof data[key]!=='string'||!data[key].trim()||data[key].length>max)throw Error('选题或素材长度不符合要求')
   item[key]=data[key].trim()
  }
+ if(data.market&&item.scene===0){
+  const lines=item.facts.split('\n')
+  item.quotes=['上证指数','深证成指','创业板指'].map((name,i)=>{
+   const change=lines[i]?.split(' ')[1],close=lines[i+3]?.split(' ')[1]?.replace(/点$/,'')
+   if(!/^[+-]\d+\.\d{2}%$/.test(change)||!/^\d+\.\d{2}$/.test(close))throw Error('指数数据不完整')
+   return {name,change,close}
+  })
+ }
  return item
 }
-async function callDify(context){
- const url=new URL((process.env.DIFY_BASE_URL||'https://api.dify.ai/v1').replace(/\/$/,'')+'/workflows/run')
- if(url.protocol!=='https:'&&!['127.0.0.1','localhost'].includes(url.hostname))throw Error('远程 Dify 需要 HTTPS')
- if(!process.env.DIFY_API_KEY)throw Error('未配置 Dify 密钥')
- let response
- try{response=await fetch(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(65000),headers:{Authorization:'Bearer '+process.env.DIFY_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({inputs:{payload:JSON.stringify(context)},response_mode:'blocking',user:'caijian-local'})})}catch{throw Error('工作流连接超时或不可用，请检查服务地址。')}
- if(!response.ok)throw Error('Dify 返回 '+response.status+'，请检查密钥和工作流发布状态。')
- const data=(await response.json()).data
- if(data?.status!=='succeeded'||!data.outputs?.result)throw Error('工作流未成功，请检查 Dify 运行日志。')
- try{return JSON.parse(data.outputs.result)}catch{throw Error('工作流返回格式不正确')}
+async function generate(data,call=callGemini){
+ return runEditor(verifyInput(data),call,'Gemini · '+textModel)
 }
-async function generate(data,call=callDify){
- return runEditor(verifyInput(data),call,'Dify 工作流')
-}
-const files=new Set(['index.html','style.css','poster.js','recipes.js','artwork.js','app.js','core.js','vendor/plex.woff2','vendor/icons.js','vendor/fflate.js'])
+const files=new Set(['index.html','style.css','poster.js','recipes.js','artwork.js','materials.js','app.js','core.js','vendor/plex.woff2','vendor/icons.js','vendor/fflate.js'])
 async function handle(req,res){
  const json=(code,v)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(v))}
  res.setHeader('Cache-Control','no-store')
@@ -61,18 +61,27 @@ async function handle(req,res){
    const type={html:'text/html',js:'text/javascript',css:'text/css',woff2:'font/woff2'}[name.split('.').pop()]
    res.writeHead(200,{'Content-Type':type});return res.end(fs.readFileSync(path.join(__dirname,'web',name)))
   }
-  if(req.method==='GET'&&name==='api/config')return json(200,{studio:true,dify:!!process.env.DIFY_API_KEY,imageModel:process.env.GEMINI_API_KEY?model:null,refs:fs.existsSync(path.join(refDir,'image1.png'))})
+  if(req.method==='GET'&&name==='api/config')return json(200,{studio:true,ocr:sina.available(),textModel:process.env.GEMINI_API_KEY?.trim()?textModel:null,imageModel:process.env.GEMINI_API_KEY?.trim()?model:null,refs:fs.existsSync(path.join(refDir,'image1.png'))})
   if(req.method==='GET'&&/^api\/reference\/([1-9]|1[0-9]|2[0-8])$/.test(name)){
    const n=Number(name.split('/').pop()),file=path.join(refDir,'image'+n+(n===21?'.jpeg':'.png'))
    if(!fs.existsSync(file))return json(404,{error:'本机未加载图例'})
    res.writeHead(200,{'Content-Type':n===21?'image/jpeg':'image/png','Cross-Origin-Resource-Policy':'same-origin'})
    return fs.createReadStream(file).pipe(res)
   }
+  if(req.method==='GET'&&name==='api/sina/news')return json(200,await sina.news())
+  if(req.method==='POST'&&/^api\/scan\/[0-4]$/.test(name)&&['image/png','image/jpeg'].includes(req.headers['content-type'])){
+   if(!req.headers.origin||req.headers.origin!=='http://'+req.headers.host)return json(403,{error:'请从本机工作台导入'})
+   let bytes=0,chunks=[]
+   for await(const c of req){bytes+=c.length;if(bytes>16*1024*1024)throw Error('单张截图不能超过 16 MB');chunks.push(c)}
+   return json(200,await sina.scan(Buffer.concat(chunks),Number(name.at(-1))))
+  }
   if(req.method==='GET'&&name==='api/feed')return json(200,parseFeed(await readPublic(base)))
   if(req.method==='POST'&&req.headers['content-type']==='application/json'){
    let bytes=0,chunks=[]
    for await(const c of req){bytes+=c.length;if(bytes>32000)throw Error('请求过长');chunks.push(c)}
    const data=JSON.parse(Buffer.concat(chunks).toString())
+   if(name==='api/sina/story')return json(200,await sina.story(data.url))
+   if(name==='api/sina/market')return json(200,await sina.market(data.date))
    if(name==='api/story'&&typeof data.path==='string'&&storyPath.test(data.path)){
     const url=new URL(data.path,base).href
     return json(200,{url,facts:article(await readPublic(url))})
@@ -83,5 +92,6 @@ async function handle(req,res){
   json(404,{error:'未找到该资源'})
  }catch(e){json(400,{error:e instanceof SyntaxError?'格式不正确':e.message})}
 }
+if(require.main===module)configureNetwork()
 if(require.main===module)http.createServer(handle).listen(port,'127.0.0.1',()=>console.log('财笺 Studio http://127.0.0.1:'+port))
 module.exports={generate,parseFeed,article}

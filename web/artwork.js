@@ -4,7 +4,8 @@ const getRef=n=>refs[n]||(hasRefs?'/api/reference/'+n:'')
 const options=(list,current)=>list.map((t,i)=>'<option value="'+i+'" '+(current===i?'selected':'')+'>'+esc(t)+'</option>').join('')
 const stepsOf=k=>['产业环节 名称 代码 业务标签','核心部件 名称 代码','第一行写定义，之后每行写名称和代码','每行填写名称和代码','每行一页，用「｜」分隔小标题与正文','每行一条已核实的新闻要点','每行填写日期和对应事件','每行一张图，按音频内容排列'][k]
 function openBrief(item,view='local'){
- brief=structuredClone(item|| (s.visual?s:fromBrief(s.scene?3+s.scene:0)))
+ const imported=!s.sample&&(s.scan||s.url?.includes('finance.sina.'))
+ brief=structuredClone(item||(s.visual?s:imported?sourceBrief(s):fromBrief(s.scene?3+s.scene:0)))
  tab=view;previewPage=0
  drawEditor()
 }
@@ -14,12 +15,14 @@ function drawEditor(){
  <div class="recipeGrid"><div class="fields">
  <div class="route">${pathsToArt[brief.scene]}</div>
  ${stock?'<label for="kind">股票图类型</label><select id="kind">'+options(briefs.slice(0,4).map(a=>a[0]),k)+'</select>':''}
+ ${online?'<div class="sourceNote">'+([2,4].includes(brief.scene)?btn('sina:'+brief.scene,'Newspaper','从新浪财经新闻榜选取','flat'):'')+btn('scan:'+brief.scene,'Image','识别 App 截图','flat')+'</div>':''}
  <div class="starter">${btn('own',null,'用当前稿件','flat')}${btn('blank',null,'录入新素材','flat')}${btn('example',null,'载入示例','flat')}</div>
  <label for="vTitle">画面标题 ${brief.sample?'<em>演示素材</em>':'<small>自有素材</small>'}</label>
  <input id="vTitle" maxlength="36" value="${esc(brief.title)}">
  <div class="pair"><div><label for="vSource">资料来源</label><input id="vSource" maxlength="32" value="${esc(brief.source)}"></div><div><label for="vDate">资料日期</label><input id="vDate" type="date" value="${esc(brief.date)}"></div></div>
  <label for="vFacts">${stock?'人工名单':'配图素材'}<small>${stepsOf(k)}</small></label>
  <textarea id="vFacts" spellcheck="false" maxlength="1800" placeholder="${esc(briefs[k][4])}">${esc(brief.facts)}</textarea>
+ ${brief.originalFacts&&brief.originalFacts!==brief.facts?'<details><summary>已摘选适合版面的短句，展开核对完整素材</summary><div class="read">'+esc(brief.originalFacts)+'</div></details>':''}
  ${stock?'<small>SH / SZ / BJ 加六位数字，HK 加五位数字。每行一家公司。</small>':''}
  ${stock&&!brief.sample?'<label class="confirm"><input type="checkbox" id="verified" '+(brief.visual.verified?'checked':'')+'>已人工核对简称、代码、所属板块及上市状态</label>':''}
  <div class="pair"><div><label for="look">视觉风格</label><select id="look">${options(looks,looks.indexOf(brief.visual.look))}</select></div>
@@ -96,7 +99,11 @@ function commitBrief(){
  const {title,source,date,sample,visual,scene,facts}=brief
  const d=create({topic:title,source,date,sample,visual,scene,facts})
  d.body=facts;d.engine='人工素材 · 本地排版'
- if(brief.url&&brief.source===s.source&&brief.facts===s.facts)d.url=brief.url
+ if(brief.source===(brief.originalSource||s.source)){
+  if(brief.url){d.url=brief.url;d.headline=brief.headline}
+  if(brief.scan)d.scan=true
+  if(brief.originalFacts)d.originalFacts=brief.originalFacts
+ }
  docs.unshift(d);s=d;artPage=0;save();modal.close();render();toast('排版稿已存入稿件箱 · '+nPage(s))
 }
 async function copyPrompt(b){

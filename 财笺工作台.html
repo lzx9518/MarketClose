@@ -47,6 +47,18 @@ dialog{border:0;max-height:90dvh;border-radius:16px;width:min(564px,94vw);paddin
 #big{max-height:72vh;object-fit:contain}
 @media(max-width:800px){.recipes{padding-inline:15px}.recipeGrid{gap:12px}.recipeNav,.tabs{gap:2px;overflow:auto}.recipeNav button,.tabs button{padding-inline:7px}.recipeGrid .pair{gap:7px}.fields label small{font-size:12px}.recipeGrid .fields input{padding-inline:6px}}
 @media(max-width:710px){.recipeGrid{display:block}.proof{margin-top:14px}.recipeFoot small{max-width:52%}.recipeFoot button{padding-inline:9px}.recipeFoot{padding:10px 0}.recipeNav{flex-wrap:wrap}.recipeNav button{font-size:13px;min-height:38px}.recipeGrid .pair{grid-template-columns:repeat(2,minmax(0,1fr))}.fields .starter{gap:2px}.starter button{font-size:12px}.stage{min-width:0}.vertical .row>div{gap:1px}.preview .row .flat{font-size:12px}.imageButtons{gap:6px}.fields label{flex-wrap:wrap}}
+.acquire{margin-bottom:14px}.pickup{width:100%;justify-content:start;text-align:left;padding:11px 9px;gap:13px;border-bottom:1px solid var(--line);border-radius:0}.pickup span{flex:1;font-weight:600}.pickup small{display:block;margin-top:3px}.pickup svg:first-child{color:var(--teal)}
+.quick,.tradeDate,.importLine{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:15px}.quick{background:var(--ground);padding:5px;border-radius:7px;justify-content:space-between;gap:2px}.quick .flat,.sourceNote .flat{font-size:13px;color:var(--teal)}
+.importLine input{flex:1}.importLine button{flex:none}.sourceNote{margin-top:9px;color:var(--muted);font-size:13px}.sourceNote button{padding:0 3px}
+#ranked .item span{flex:1}#ranked p{margin-bottom:3px}
+.tradeDate{align-items:end}.tradeDate>div{flex:1}.tradeDate button{min-height:44px}.tradeDate label{margin-top:0}
+.ticker{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:center;height:48px;border-bottom:1px solid var(--line)}.ticker>*:not(:first-child){text-align:right}
+.scanFile{position:relative;width:100%;height:112px;justify-content:center;background:var(--ground);border:1px dashed #9ebebc}
+.scanFile input{position:absolute;inset:0;height:100%;width:100%;cursor:pointer}
+@media(max-width:560px){.quick button{font-size:12px!important;gap:2px;padding:1px 3px}.quick svg{display:none}.quick{padding:3px}.bar{flex-wrap:wrap}}
+
+.makeOptions{flex-wrap:wrap}#scanCheck img{display:block;width:100%;margin-top:10px}#scanCheck details{padding-top:0}
+@media(max-width:510px){.makeOptions button{width:100%}.importLine input{min-width:0}.tradeDate>div{min-width:0}}
 </style></head>
 <body><div id="app"></div><dialog id="modal"></dialog><div id="notice" role="status"></div>
 <script>const icons={"PanelsTopLeft":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M9 21V9\"/>","LayoutDashboard":"<rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/>","FileText":"<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>","Folders":"<path d=\"M20 5a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h2.5a1.5 1.5 0 0 1 1.2.6l.6.8a1.5 1.5 0 0 0 1.2.6z\"/><path d=\"M3 8.268a2 2 0 0 0-1 1.738V19a2 2 0 0 0 2 2h11a2 2 0 0 0 1.732-1\"/>","Newspaper":"<path d=\"M15 18h-5\"/><path d=\"M18 14h-8\"/><path d=\"M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2\"/><rect width=\"8\" height=\"4\" x=\"10\" y=\"6\" rx=\"1\"/>","History":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/>","Settings2":"<path d=\"M14 17H5\"/><path d=\"M19 7h-9\"/><circle cx=\"17\" cy=\"17\" r=\"3\"/><circle cx=\"7\" cy=\"7\" r=\"3\"/>","Settings":"<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","CircleHelp":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\"/><path d=\"M12 17h.01\"/>","FolderOpen":"<path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"/>","Plus":"<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>","ChevronDown":"<path d=\"m6 9 6 6 6-6\"/>","ChevronRight":"<path d=\"m9 18 6-6-6-6\"/>","Check":"<path d=\"M20 6 9 17l-5-5\"/>","CheckCheck":"<path d=\"M18 6 7 17l-5-5\"/><path d=\"m22 10-7.5 7.5L13 16\"/>","Search":"<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>","Menu":"<path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/>","X":"<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>","Sparkles":"<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/><path d=\"M20 2v4\"/><path d=\"M22 4h-4\"/><circle cx=\"4\" cy=\"20\" r=\"2\"/>","FilePenLine":"<path d=\"M14.364 13.634a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506l4.013-4.009a1 1 0 0 0-3.004-3.004z\"/><path d=\"M14.487 7.858A1 1 0 0 1 14 7V2\"/><path d=\"M20 19.645V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l2.516 2.516\"/><path d=\"M8 18h1\"/>","Copy":"<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>","RefreshCw":"<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/>","Download":"<path d=\"M12 15V3\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/>","Maximize2":"<path d=\"M15 3h6v6\"/><path d=\"m21 3-7 7\"/><path d=\"m3 21 7-7\"/><path d=\"M9 21H3v-6\"/>","Workflow":"<rect width=\"8\" height=\"8\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M7 11v4a2 2 0 0 0 2 2h4\"/><rect width=\"8\" height=\"8\" x=\"13\" y=\"13\" rx=\"2\"/>","ArrowRight":"<path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/>","ArrowUpRight":"<path d=\"M7 7h10v10\"/><path d=\"M7 17 17 7\"/>","PencilLine":"<path d=\"M13 21h8\"/><path d=\"m15 5 4 4\"/><path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/>","BookOpen":"<path d=\"M12 7v14\"/><path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/>","Layers":"<path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\"/><path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\"/><path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\"/>","Radar":"<path d=\"M19.07 4.93A10 10 0 0 0 6.99 3.34\"/><path d=\"M4 6h.01\"/><path d=\"M2.29 9.62A10 10 0 1 0 21.31 8.35\"/><path d=\"M16.24 7.76A6 6 0 1 0 8.23 16.67\"/><path d=\"M12 18h.01\"/><path d=\"M17.99 11.66A6 6 0 0 1 15.77 16.67\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"m13.41 10.59 5.66-5.66\"/>","Radio":"<path d=\"M16.247 7.761a6 6 0 0 1 0 8.478\"/><path d=\"M19.075 4.933a10 10 0 0 1 0 14.134\"/><path d=\"M4.925 19.067a10 10 0 0 1 0-14.134\"/><path d=\"M7.753 16.239a6 6 0 0 1 0-8.478\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>","ShieldCheck":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>","ShieldAlert":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"M12 8v4\"/><path d=\"M12 16h.01\"/>","Image":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\"/>","ChartNoAxesCombined":"<path d=\"M12 16v5\"/><path d=\"M16 14v7\"/><path d=\"M20 10v11\"/><path d=\"m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15\"/><path d=\"M4 18v3\"/><path d=\"M8 14v7\"/>","PenLine":"<path d=\"M13 21h8\"/><path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/>","CalendarDays":"<path d=\"M8 2v4\"/><path d=\"M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18\"/><path d=\"M8 14h.01\"/><path d=\"M12 14h.01\"/><path d=\"M16 14h.01\"/><path d=\"M8 18h.01\"/><path d=\"M12 18h.01\"/><path d=\"M16 18h.01\"/>","MessageCircleMore":"<path d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\"/><path d=\"M8 12h.01\"/><path d=\"M12 12h.01\"/><path d=\"M16 12h.01\"/>","Headphones":"<path d=\"M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3\"/>","PanelLeft":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M9 3v18\"/>","CloudCheck":"<path d=\"m17 15-5.5 5.5L9 18\"/><path d=\"M5.516 16.07A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 3.501 7.327\"/>","Database":"<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/><path d=\"M3 5V19A9 3 0 0 0 21 19V5\"/><path d=\"M3 12A9 3 0 0 0 21 12\"/>","ClipboardCheck":"<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"m9 14 2 2 4-4\"/>","CircleCheck":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/>","CircleAlert":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/>","CircleDashed":"<path d=\"M10.1 2.182a10 10 0 0 1 3.8 0\"/><path d=\"M13.9 21.818a10 10 0 0 1-3.8 0\"/><path d=\"M17.609 3.721a10 10 0 0 1 2.69 2.7\"/><path d=\"M2.182 13.9a10 10 0 0 1 0-3.8\"/><path d=\"M20.279 17.609a10 10 0 0 1-2.7 2.69\"/><path d=\"M21.818 10.1a10 10 0 0 1 0 3.8\"/><path d=\"M3.721 6.391a10 10 0 0 1 2.7-2.69\"/><path d=\"M6.391 20.279a10 10 0 0 1-2.69-2.7\"/>","CircleDot":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/>","Play":"<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/>","ExternalLink":"<path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>","Rss":"<path d=\"M4 11a9 9 0 0 1 9 9\"/><path d=\"M4 4a16 16 0 0 1 16 16\"/><circle cx=\"5\" cy=\"19\" r=\"1\"/>","SlidersHorizontal":"<path d=\"M10 5H3\"/><path d=\"M12 19H3\"/><path d=\"M14 3v4\"/><path d=\"M16 17v4\"/><path d=\"M21 12h-9\"/><path d=\"M21 19h-5\"/><path d=\"M21 5h-7\"/><path d=\"M8 10v4\"/><path d=\"M8 12H3\"/>","SquarePen":"<path d=\"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z\"/>","FileCheck2":"<path d=\"M10.5 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v6\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"m14 20 2 2 4-4\"/>","RotateCcw":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/>","Link2":"<path d=\"M9 17H7A5 5 0 0 1 7 7h2\"/><path d=\"M15 7h2a5 5 0 1 1 0 10h-2\"/><line x1=\"8\" x2=\"16\" y1=\"12\" y2=\"12\"/>"}
@@ -74,6 +86,9 @@ function draft(s,v=0){
  const title=v?['收盘观察','概念笔记','消息速读','日程提醒','声音简报'][s.scene]+'｜'+s.topic:s.topic
  const details=l.map(t=>t.replace(/[。；]$/,'')).join('。\n')+'。'
  let body=(v?'':intro+'\n\n')+details+'\n\n'+(v?'资料整理自'+s.source+'。':end)
+ if(s.quotes){
+  body=s.date+' 收盘\n\n'+s.quotes.map(q=>q.name+' '+q.change+'，报 '+q.close+'点').join('\n')+'\n\n资料来源 · '+s.source
+ }
  if(s.scene===0&&s.facts===samples[0].facts){
  const [a,b,c,total]=l
  body=(v?'收盘后，先看成交额。'+total+'。':'三大指数集体收涨，创业板指涨幅居首。')+'\n\n'+[a,b,c].join('\n')+'\n\n'+(v?'三大指数中，创业板指涨幅最大。':total+'。你最关注哪个指数的表现？')
@@ -92,6 +107,10 @@ function validate(s){
   }
  }
  const errors=[]
+ if(s.quotes)for(const q of s.quotes){
+  const row=s.body.split('\n').find(l=>l.includes(q.name))
+  if(!row||!numbers(row).includes(q.change)||!numbers(row).includes(q.close+'点'))errors.push('请核对 '+q.name+' 的点位及涨跌幅')
+ }
  if(!s.title.trim()||!s.body.trim())errors.push('标题和正文不能为空')
  if(extra.length)errors.push('素材中未找到 '+extra.join('、'))
  if(mismatches.length)errors.push('请核对涨跌幅 · '+[...new Set(mismatches)].join('、'))
@@ -150,10 +169,10 @@ const briefs=[
 const looks=['黑金科技感','未来科技风','极简现代风','水彩体积感','毛毡艺术','电影风','赛博朋克风','治愈风','伪 3D 手绘插画','纤维艺术','粘土风格','多巴胺配色','微缩模型风格','高级商务质感','未来主义风']
 const pathsToArt=[
  '同花顺热门板块选题 → 人工核对名单 → 配图 → 配乐',
- '整理知识文案 → 拆成四页 → 统一插图 → 配乐',
- '新闻榜或公开原文 → 提取摘要 → 配图 → 配乐',
- '整理一周财经事件 → 核对日期 → 时间线 → 配乐',
- '选取新闻 → 豆包播客 → 分镜配图 → 剪映对齐音画'
+ '芝麻 AI 理财知识文案 → 拆成四页 → 统一插图 → 配乐',
+ '新浪财经新闻榜或芝麻 AI 摘要 → 提取摘要 → 配图 → 配乐',
+ '新浪财经图解热点 → 一周财经事件 → 核对日期 → 时间线 → 配乐',
+ '新浪财经新闻榜 → 豆包播客 → 分镜配图 → 剪映对齐音画'
 ]
 const disclaimer='以上仅为信息整理，不作为投资建议。'
 const sceneFor=k=>Math.max(k-3,0)
@@ -189,6 +208,19 @@ function parseList(d){
  if(k!==0&&items.length>[12,8,8,10][k])errors.push('当前版式放不下全部证券，请分稿制作')
  return {items,errors}
 }
+// Use whole source sentences only. Keep the original available for comparison.
+function sourceBrief(d){
+ const k=d.scene+3, visual=fromBrief(k).visual
+ let facts=d.facts
+ if(k===5||k===7){
+  const limit=k===5?96:100
+  const sentences=rowsOf(d).flatMap(row=>row.split(/(?<=[。！？；])(?=[^”」』])/u))
+  const fit=sentences.filter(t=>t.trim()&&[...t].length<=limit).slice(0,k===5?6:8)
+  if(fit.length)facts=fit.join('\n')
+ }
+ return {topic:d.title,title:d.title,date:d.date,scene:d.scene,source:d.source,url:d.url,headline:d.headline,
+  scan:d.scan,sample:false,visual,facts,body:facts,originalFacts:d.facts,originalSource:d.source}
+}
 function checkBrief(d){
  if(!d.visual)return []
  const k=d.visual.k,rows=rowsOf(d),{errors,items}=parseList(d)
@@ -209,7 +241,7 @@ function checkBrief(d){
  if(k===5&&rows.length>6)errors.push('热点新闻最多六行要点')
  if(k===6&&(rows.length>7||rows.some(l=>!/(周[一二三四五六日天]|星期[一二三四五六日天]|\d{1,2}月\d{1,2}日|\d{1,2}[-/.]\d{1,2})/.test(l))))errors.push('日历最多七行，每行需包含日期或星期')
  if(k===7&&rows.length>8)errors.push('播客最多八个分镜')
- if(k>=4&&rows.some(l=>[...l].length>[120,48,32,100][k-4]))errors.push('单行请控制在 '+[120,48,32,100][k-4]+' 字以内，避免内容被截断')
+ if(k>=4&&rows.some(l=>[...l].length>[120,96,66,100][k-4]))errors.push('单行请控制在 '+[120,96,66,100][k-4]+' 字以内，避免内容被截断')
  return [...new Set(errors)]
 }
 function pageCount(d){return d.visual&&[4,7].includes(d.visual.k)?rowsOf(d).length:1}
@@ -224,7 +256,7 @@ function imagePrompt(d,page=0){
 function audioBrief(d){
  return '豆包播客提示词\n请根据以下材料制作中文财经播客，保留事实与数字，不增添预测。\n'+d.facts+'\n\n剪辑提示\n在剪映中检查开头。若有约 4 秒平台欢迎语，仅裁掉实际欢迎语。把 '+pageCount(d)+' 张图均分到剩余音轨，再按口播停顿微调。'
 }
-if(typeof module!=='undefined')module.exports={briefs,fromBrief,checkBrief,imagePrompt,parseList,pageCount}
+if(typeof module!=='undefined')module.exports={sourceBrief,briefs,fromBrief,checkBrief,imagePrompt,parseList,pageCount}
 
 </script><script>// All text is typeset from the approved source or the current headline.
 const themes=[['深海','#082e35','#f8fff9','#8cf2c9','#bee1d8'],['纸白','#f7f4ea','#172f33','#146f65','#435e61'],['朱红','#822b26','#fff9e9','#ffd09e','#ffe3ce']]
@@ -273,6 +305,7 @@ function paint(c,s){
   items.forEach((t,i)=>{
    const [value,...rest]=t.split(/\s+/).reverse()
    text(rest.reverse().join(' '),68,1034+108*i,46,ink,500,600)
+   if(s.quotes?.[i])text(s.quotes[i].close+'点',654,1032+108*i,36,pale,500,310,'right')
    text(value,1010,1038+108*i,66,bright,600,330,'right')
    rule(1070+i*108)
   })
@@ -414,8 +447,12 @@ function paintVertical(canvas,d,page=0,scale=1){
    const y=(rows.length<4?740:432)+i*pitch
    box(60,y,960,pitch-22,panel,23)
    const m=k===6&&row.match(/^(\S+)\s+(.+)$/)
-   if(m){print(m[1],92,y+65,37,accent,600,817);wrap(m[2],92,y+125,18,43,48,880)}
-   else wrap(row,99,y+76,17,48,55,872)
+   const value=m?m[2]:row
+   const width=m?22:24, n=Math.ceil(Array.from(value).length/width)
+   const height=pitch-22, head=m?Math.min(62,height*.29):0
+   const step=Math.min(52,(height-head-14)/n)
+   if(m)print(m[1],92,y+head-5,Math.min(37,head*.74),accent,600,817)
+   wrap(value,92,y+head+(height-head-step*n)/2+step*.79,width,Math.min(39,step*.84),step,880)
   })
  }
  line(65,1754,1015,1754,muted)
@@ -431,7 +468,8 @@ const getRef=n=>refs[n]||(hasRefs?'/api/reference/'+n:'')
 const options=(list,current)=>list.map((t,i)=>'<option value="'+i+'" '+(current===i?'selected':'')+'>'+esc(t)+'</option>').join('')
 const stepsOf=k=>['产业环节 名称 代码 业务标签','核心部件 名称 代码','第一行写定义，之后每行写名称和代码','每行填写名称和代码','每行一页，用「｜」分隔小标题与正文','每行一条已核实的新闻要点','每行填写日期和对应事件','每行一张图，按音频内容排列'][k]
 function openBrief(item,view='local'){
- brief=structuredClone(item|| (s.visual?s:fromBrief(s.scene?3+s.scene:0)))
+ const imported=!s.sample&&(s.scan||s.url?.includes('finance.sina.'))
+ brief=structuredClone(item||(s.visual?s:imported?sourceBrief(s):fromBrief(s.scene?3+s.scene:0)))
  tab=view;previewPage=0
  drawEditor()
 }
@@ -441,12 +479,14 @@ function drawEditor(){
  <div class="recipeGrid"><div class="fields">
  <div class="route">${pathsToArt[brief.scene]}</div>
  ${stock?'<label for="kind">股票图类型</label><select id="kind">'+options(briefs.slice(0,4).map(a=>a[0]),k)+'</select>':''}
+ ${online?'<div class="sourceNote">'+([2,4].includes(brief.scene)?btn('sina:'+brief.scene,'Newspaper','从新浪财经新闻榜选取','flat'):'')+btn('scan:'+brief.scene,'Image','识别 App 截图','flat')+'</div>':''}
  <div class="starter">${btn('own',null,'用当前稿件','flat')}${btn('blank',null,'录入新素材','flat')}${btn('example',null,'载入示例','flat')}</div>
  <label for="vTitle">画面标题 ${brief.sample?'<em>演示素材</em>':'<small>自有素材</small>'}</label>
  <input id="vTitle" maxlength="36" value="${esc(brief.title)}">
  <div class="pair"><div><label for="vSource">资料来源</label><input id="vSource" maxlength="32" value="${esc(brief.source)}"></div><div><label for="vDate">资料日期</label><input id="vDate" type="date" value="${esc(brief.date)}"></div></div>
  <label for="vFacts">${stock?'人工名单':'配图素材'}<small>${stepsOf(k)}</small></label>
  <textarea id="vFacts" spellcheck="false" maxlength="1800" placeholder="${esc(briefs[k][4])}">${esc(brief.facts)}</textarea>
+ ${brief.originalFacts&&brief.originalFacts!==brief.facts?'<details><summary>已摘选适合版面的短句，展开核对完整素材</summary><div class="read">'+esc(brief.originalFacts)+'</div></details>':''}
  ${stock?'<small>SH / SZ / BJ 加六位数字，HK 加五位数字。每行一家公司。</small>':''}
  ${stock&&!brief.sample?'<label class="confirm"><input type="checkbox" id="verified" '+(brief.visual.verified?'checked':'')+'>已人工核对简称、代码、所属板块及上市状态</label>':''}
  <div class="pair"><div><label for="look">视觉风格</label><select id="look">${options(looks,looks.indexOf(brief.visual.look))}</select></div>
@@ -523,7 +563,11 @@ function commitBrief(){
  const {title,source,date,sample,visual,scene,facts}=brief
  const d=create({topic:title,source,date,sample,visual,scene,facts})
  d.body=facts;d.engine='人工素材 · 本地排版'
- if(brief.url&&brief.source===s.source&&brief.facts===s.facts)d.url=brief.url
+ if(brief.source===(brief.originalSource||s.source)){
+  if(brief.url){d.url=brief.url;d.headline=brief.headline}
+  if(brief.scan)d.scan=true
+  if(brief.originalFacts)d.originalFacts=brief.originalFacts
+ }
  docs.unshift(d);s=d;artPage=0;save();modal.close();render();toast('排版稿已存入稿件箱 · '+nPage(s))
 }
 async function copyPrompt(b){
@@ -595,6 +639,105 @@ async function requestGemini(){
  await replaceImage(new Blob([bytes],{type:data.type}),data.model)
 }
 
+</script><script>let scanReady=false,rankItems=[],rankScene=2,marketSeq=0
+function assetsMenu(){
+ if(!online)return '<p>在线采集请打开<a target="_blank" rel="noopener" href="http://127.0.0.1:4387/#sina">本机工作台</a>。</p>'
+ return `<div class="acquire">
+ ${btn('sina:2','Newspaper','<span>新浪财经新闻榜<small>自动带入原文要点，可写新闻或播客</small></span>'+icon('ChevronRight'),'pickup')}
+ ${btn('scan:3','CalendarDays','<span>识别 App 截图<small>财经事件、芝麻 AI、同花顺热门板块</small></span>'+icon('ChevronRight'),'pickup')}
+ ${btn('market','ChartNoAxesCombined','<span>三大指数收盘速览<small>新浪财经日线 · 自动取数或选择交易日</small></span>'+icon('ChevronRight'),'pickup')}
+ </div>`
+}
+async function loadNews(scene=2){
+ rankScene=scene
+ show('新浪财经选题库',`<div class="tabs">${btn('rankMode:2',null,'热点新闻')}${btn('rankMode:4',null,'新闻播客')}</div>
+ <div class="importLine"><input id="link" aria-label="新浪财经原文链接" placeholder="也可直接粘贴新浪财经文章链接">${btn('linkStory',null,'读取原文','outline')}</div>
+ <div class="sourceNote">此处读取新浪财经网页榜，排名可能与 App 不同。要用 App 原文或芝麻 AI 摘要，可${btn('newsScan',null,'导入截图','flat')}</div>${msg}
+ <div id="ranked" aria-live="polite"><p>正在读取新浪财经网页榜…</p></div>`)
+ setRank(scene)
+ const root=$('ranked')
+ try{
+  const data=await api('sina/news')
+  if(!root.isConnected)return
+  rankItems=data.list
+  root.innerHTML='<p>财经新闻榜 · '+esc(data.date)+'</p>'+rankItems.map((r,i)=>btn('newsItem:'+i,null,'<span>'+esc(r.headline)+'</span>'+icon('ChevronRight',15),'item')).join('')
+ }catch(e){root.innerHTML='<p>'+esc(e.message)+'</p>'+btn('retryNews','RefreshCw','重新获取','outline')}
+}
+function setRank(scene){
+ rankScene=scene
+ modal.querySelectorAll('[data-act^="rankMode:"]').forEach(b=>b.classList.toggle('picked',b.dataset.act==='rankMode:'+scene))
+}
+async function readStory(url,ranked){
+ const d=await api('sina/story',{url})
+ source({...d,scene:rankScene,source:ranked?'新浪财经 · 网页新闻榜':'新浪财经 · 公开原文'})
+}
+const scanHints=['同花顺 → A 股 → 板块 → 热门板块。请核对证券名称和代码。','选择芝麻 AI 生成的理财知识文案截图。','新浪财经 → 搜索 → 综合 → 新闻榜。选择原文或芝麻 AI 摘要截图。','新浪财经 → 图解热点 → 财经事件。选择含日期和一周事件的截图。','新浪财经 → 综合 → 新闻榜。选择要改写成播客的新闻原文截图。']
+function uploadScreen(scene=3){
+ show('识别 App 截图',`<label for="scanScene">用于哪类内容</label><select id="scanScene">${options(scenes,scene)}</select>
+ <p id="scanHint">${scanHints[scene]}</p>
+ ${scanReady?'<label class="import scanFile">'+icon('Image',20)+'选择截图或拖放到这里<input type="file" id="capture" accept="image/png,image/jpeg"></label>':'<p>请用 Mac 在本机运行 native/build.command，刷新网页后再试。</p>'}
+ <p>截图只在本机识别。先核对日期、名称和数字，确认生成时才会按所选引擎处理文字。</p>
+ <div id="progress" role="status"></div>${msg}`)
+ $('scanScene').onchange=e=>$('scanHint').textContent=scanHints[+e.target.value]
+ if(!scanReady)return
+ const zone=modal.querySelector('.scanFile')
+ $('capture').onchange=e=>scanFile(e.target.files[0])
+ zone.ondragover=e=>e.preventDefault()
+ zone.ondrop=e=>{e.preventDefault();scanFile(e.dataTransfer.files[0])}
+}
+async function scanFile(file){
+ if(!file||!$('scanScene')||modal.inert)return
+ const scene=$('scanScene').value
+ modal.inert=true;$('error').textContent='';$('progress').textContent='正在本机识别…'
+ try{
+  if(!['image/png','image/jpeg'].includes(file.type)||file.size>16777216)throw Error('请选择 16 MB 以内的 PNG 或 JPG')
+  const r=await fetch('/api/scan/'+scene,{method:'POST',body:file})
+  const data=await r.json()
+  if(!r.ok)throw Error(data.error)
+  source(data)
+  $('scanCheck').innerHTML='<details><summary>展开截图对照原文</summary><img alt="本次导入的截图"></details>'
+  const img=$('scanCheck').querySelector('img')
+  const url=URL.createObjectURL(file)
+  img.onload=img.onerror=()=>URL.revokeObjectURL(url)
+  img.src=url
+ }catch(e){$('progress').textContent='';$('error').textContent=e.message;$('capture').value=''}
+ finally{modal.inert=false}
+}
+function marketPanel(date=''){
+ if(!online)return toast('请用本机联网工作台获取行情')
+ show('三大指数收盘速览',`<div class="tradeDate"><div><label for="quoteDay">交易日</label><input type="date" id="quoteDay" value="${esc(date)}"></div>${btn('market', 'RefreshCw','最近收盘','outline')}</div>
+ <p>来源为新浪财经日线。涨跌幅按相邻交易日收盘价计算，保留两位小数。</p>
+ <div id="quoteRows" aria-live="polite"></div>${msg}
+ ${footer('makeMarket',remote?'确认并用 Gemini 生成':'确认生成图文','Sparkles')}`)
+ $('quoteDay').onchange=e=>fetchMarket(e.target.value)
+ return fetchMarket(date)
+}
+async function fetchMarket(date){
+ const seq=++marketSeq,root=$('quoteRows'),go=modal.querySelector('[data-act="makeMarket"]')
+ root.textContent='正在获取三个指数的收盘数据…';go.disabled=true;$('error').textContent=''
+ try{
+  const data=await api('sina/market',{date})
+  if(seq!==marketSeq||!root.isConnected)return
+  pending=data;$('quoteDay').value=data.date
+  root.innerHTML='<div class="ticker"><small>指数</small><small>收盘点位</small><small>涨跌幅</small></div>'+data.quotes.map(q=>'<div class="ticker"><span>'+esc(q.name)+'</span><b>'+esc(q.close)+'</b><b>'+esc(q.change)+'</b></div>').join('')+
+   '<p>对比交易日 '+esc(data.quotes[0].previous)+'。'+(remote?'确认后将行情发送给 Gemini 撰写文案，可能消耗 API 额度。':'使用本地模板，不调用模型。')+'</p>'
+  go.disabled=false
+ }catch(e){
+  if(seq!==marketSeq||!root.isConnected)return
+  root.innerHTML=btn('retryQuotes','RefreshCw','重试','outline');$('error').textContent=e.message
+ }
+}
+function originDetails(d){
+ if(d.scan)return '<p>截图识别结果，请核对资料日期、文字及数字。可删除多余的界面文字。</p>'
+ if(d.quotes)return '<p>按新浪财经指数日线计算 · '+esc(d.date)+'</p>'
+ if(d.url&&/^https:\/\/(?:www\.stats\.gov\.cn|finance\.sina\.com\.cn|finance\.sina\.cn)\//.test(d.url))return '<p><a href="'+esc(d.url)+'" target="_blank" rel="noopener noreferrer">'+esc(d.headline||'打开原文')+' ↗</a></p>'
+ return ''
+}
+function quickMaterials(d){
+ if(!online)return ''
+ return '<div class="quick">'+btn('quickRank','Newspaper','新浪财经榜','flat')+btn('scan:'+d.scene,'Image','识别截图','flat')+btn('dateMarket','ChartNoAxesCombined','按日期取行情','flat')+'</div>'
+}
+
 </script><script>const $=id=>document.getElementById(id), app=$('app'), modal=$('modal')
 const esc=t=>String(t??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=(name,size=17)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[name]+'</svg>'
@@ -604,7 +747,7 @@ function btn(cmd,ic,label,cls='',tip=''){
 const logo='<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 11l8-5v20l-8 5zm10-5 8-5v20l-8 5zm10 6 8-5v14l-8 5z" fill="currentColor"/></svg>'
 let saved
 try{saved=JSON.parse(localStorage.getItem('caijian-v1'))}catch{}
-let docs=saved?.docs||[create(samples[0])],s=docs.find(x=>x.id===saved?.active)||docs[0],pending,online=false,remote=false,ready=false,noticeTimer,saving=true
+let docs=saved?.docs||[create(samples[0])],s=docs.find(x=>x.id===saved?.active)||docs[0],pending,online=false,remote=false,textModel=null,noticeTimer,saving=true
 function save(touch=false){
  if(touch)s.time=Date.now()
  try{localStorage.setItem('caijian-v1',JSON.stringify({docs,active:s.id}));saving=true}catch{saving=false}
@@ -621,6 +764,7 @@ const nav=()=>`<div class="nav">
  ${btn('home','PanelsTopLeft','创作工作台','active')}
  ${btn('artwork','Image','生图工作流')}
  ${btn('topics','Radar','选题库')}
+ ${online?btn('sina:2','Newspaper','新浪财经榜'):''}
  ${btn('drafts','FolderOpen','稿件箱')}
  ${btn('flow','Workflow','工作流')}
  </div>
@@ -634,7 +778,7 @@ function render(){
  app.innerHTML=`<aside>${nav()}</aside>
  <div class="right">
  <header><div>${btn('menu','Menu','','mobile','打开菜单')}<span class="desk">个人空间</span><span class="mobile">财笺 Studio</span>${icon('ChevronRight',14)}<strong>创作工作台</strong></div>
- <div>${icon('CloudCheck',16)}<span id="saved"></span><i></i>${btn('config','Database',remote?'Dify 模式':'本地模式','flat')}</div></header>
+ <div>${icon('CloudCheck',16)}<span id="saved"></span><i></i>${btn('config','Database',remote?'Gemini 文案':'本地模式','flat')}</div></header>
  <main><div class="top"><h1>财经图文工作台</h1><div class="actions">${btn('topics','Plus','新建任务','outline')}${btn('review','Download','审核并导出','primary')}</div></div>
  <div id="steps"></div>
  <div class="columns">
@@ -674,7 +818,7 @@ function show(title,html,cls=''){
 const footer=(cmd,label,ic='ArrowRight')=>'<footer>'+btn(cmd,ic,label,'primary')+'</footer>'
 const msg='<div id="error" class="error" role="alert"></div>'
 function topics(){
- show('新建创作任务',`<div class="bar">${btn('manual','SquarePen','录入素材','outline')}${btn('feed','Rss','采集统计局选题','outline')}</div>${msg}<div id="feed"></div>
+ show('新建创作任务',`${assetsMenu()}<div class="bar">${btn('manual','SquarePen','录入素材','outline')}${btn('feed','Rss','采集统计局选题','outline')}</div>${msg}<div id="feed"></div>
  <div class="replay">${btn('replay','Play','Agent 纠错回放','outline')}<small>模拟模型输出 · 实际运行校验规则</small></div><p>示例选题 · 模拟数据</p>
  ${samples.map((item,i)=>btn('sample:'+i,['ChartNoAxesCombined','BookOpen','Newspaper','CalendarDays','Headphones'][i],'<span>'+esc(item.topic)+'</span><small>'+scenes[i]+'</small>'+icon('ChevronRight',14),'item')).join('')}`)
 }
@@ -683,18 +827,20 @@ function source(o,editing=false){
  show(editing?'核对原始素材':'确认选题与素材',`
  <div class="pair"><div><label for="scene">内容场景</label><select id="scene">${scenes.map((t,i)=>'<option value="'+i+'" '+(i===o.scene?'selected':'')+'>'+t+'</option>').join('')}</select></div>
  <div><label for="date">资料日期</label><input type="date" id="date" value="${esc(o.date)}"></div></div>
+ ${quickMaterials(o)}
  <label for="topic">选题</label><input id="topic" maxlength="36" value="${esc(o.topic)}">
+ ${originDetails(o)}
+ ${o.scan?'<div id="scanCheck"></div>':''}
  <label for="source">来源 ${o.sample?'<em>模拟数据</em>':''}</label><input id="source" maxlength="80" value="${esc(o.source)}" placeholder="例如公告名称或原文链接">
- ${o.url&&/^https:\/\/www.stats.gov.cn\//.test(o.url)?'<a href="'+esc(o.url)+'" target="_blank" rel="noopener">打开统计局原文 ↗</a>':''}
  <label for="facts">事实清单<small>每行一项，前三项用于海报摘要</small></label>
- <textarea id="facts" maxlength="2500" placeholder="请粘贴有出处的原文或数据，保留单位和正负号。">${esc(o.facts)}</textarea>
- <p>${remote?'确认后将以上素材交给 Dify 生成文案。':'本地模板生成文案，海报按清单排版。'}${editing?'原稿保留在稿件箱。':''}</p>
- ${msg}${footer('generate',editing?'确认并另存新稿':'确认素材并生成','Sparkles')}`)
+ <textarea id="facts" maxlength="2500" placeholder="选取资讯或识别截图后会自动填入，也可手动输入。">${esc(o.facts)}</textarea>
+ <p>${remote?'确认后将以上素材发送给 Gemini 撰写文案，可能消耗 API 额度。':'本地模板生成文案，海报按清单排版。'}${editing?'原稿保留在稿件箱。':''}</p>
+ ${msg}<footer class="makeOptions">${o.scan||o.url?.includes('finance.sina.')?btn('toArt','Layers','直接排版 · 本地','outline'):''}${btn('generate','Sparkles',remote?'确认并用 Gemini 生成':editing?'确认并另存新稿':'确认素材并生成','primary')}</footer>`)
 }
 function review(){
  const errors=validate(s)
  show('审核并导出',`<div class="review"><canvas id="mini"></canvas><div><h3>${esc(s.title)}</h3><p>${esc(s.source)} · ${s.date}${s.sample?' · 模拟数据':''}</p><div class="read">${esc(s.body)}</div></div></div>
- <h3>原始素材</h3><div class="read">${esc(s.facts)}</div>
+ <h3>原始素材</h3>${originDetails(s)}<div class="read">${esc(s.originalFacts||s.facts)}</div>
  ${errors.length?'<p class="error">'+errors.map(esc).join('<br>')+'</p>'+footer('close','返回修改','PencilLine'):`<p>规则检查通过。请人工核对名称、数字对应关系、时间及海报摘要。${s.sample?'演示内容不可作为真实资讯发布。':''}</p>
  <label class="confirm"><input id="ok" type="checkbox" ${s.approved?'checked':''}>我已核对全部图片、正文与来源，确认${s.sample?'仅作演示':'导出'}</label>
  ${msg}${footer('export','导出图文包 ZIP','Download')}`}`)
@@ -726,7 +872,7 @@ async function exportDoc(){
 }
 function flow(index){
  const rows=[
- ['选题确认',scenes[s.scene]+' · '+s.topic,s.sample?'内置演示素材':s.url?'国家统计局公开稿件':'人工录入'],
+ ['选题确认',scenes[s.scene]+' · '+s.topic,s.sample?'内置演示素材':s.scan?'App 截图 · 本机文字识别':s.quotes?'新浪财经 · 三项指数日线':s.url?s.source+'\n'+s.url:'人工录入'],
  ['素材整理',s.source+' · '+s.date,lines(s).length+' 条素材\n'+s.facts],
  ['文案生成',s.engine+' · '+scenes[s.scene],(s.trace||[]).join('\n')+'\n当前稿件 · '+s.title+'\n'+s.body],
  s.visual?['配图制作',briefs[s.visual.k][0]+' · '+nPage(s),pathsToArt[s.scene]+'\n'+Array.from({length:pageCount(s)},(_,i)=>(s.art?.[i]?.provider||'本地排版')+' · '+imagePrompt(s,i)).join('\n')]:['海报排版',themes[s.theme][0]+' · 1080 × 1440 px','Canvas 按当前标题及原始清单排版。长文只展示摘要，完整稿件随包导出。'],
@@ -734,10 +880,14 @@ function flow(index){
  show('工作流记录',`<p>${esc(s.topic)} · ${s.sample?'演示稿':'当前稿件'}</p>`+rows.map(([k,v,detail],i)=>`<details ${i===index?'open':''}><summary><strong>${k}</strong><small>${esc(v)}</small></summary><div class="read">${esc(detail.trim())}</div></details>`).join('')+footer('review','进入终审','ClipboardCheck'))
 }
 function config(){
- show('生成设置',`<p>本地模式按场景套用模板。Dify 模式将确认的素材发给已配置的工作流，按规则检查模型初稿，必要时退回一次修订。</p>
- <label for="mode">文案引擎</label><select id="mode"><option value="local">本地模板 · 离线可用</option><option value="remote" ${ready?'':'disabled'} ${remote?'selected':''}>Dify 工作流 · ${ready?'已配置':'未配置'}</option></select>
- <p>${ready?'可切换引擎后新建任务或重新生成。':online?'在项目 .env 文件中配置 DIFY_API_KEY 并重启本地服务。':'请使用项目中的启动脚本打开联网版。'} 密钥只保存在服务端。</p>
- <p>生图引擎 · ${imageModel?esc(imageModel):'Gemini 未配置'}。默认本地排版，只有手动选择 Gemini 生成时才会发送本页提示词。</p>${footer('set','应用设置','Check')}`)
+ const status=textModel?'文案模型已配置。生成时仅发送选题、来源、日期、素材和必要的修订记录，可能产生费用。':online?'在项目 .env 内填写 GEMINI_API_KEY 后重启服务。':'当前打开的是离线文件。<a href="http://127.0.0.1:4387/" target="_blank" rel="noopener">打开本机工作台</a> 使用已配置的模型。'
+ show('生成设置',`<label for="mode">文案引擎</label><select id="mode"><option value="local">本地模板 · 离线可用</option><option value="remote" ${textModel?'':'disabled'} ${remote?'selected':''}>Gemini · ${esc(textModel||'未连接')}</option></select>
+ <p>${status}</p><p>本地模板不调用模型。Gemini 初稿会先通过数字和用语检查，必要时退回修订一次，再由你终审。</p>
+ <h3>生图引擎</h3><p>${esc(imageModel||'Gemini 未连接')}。默认本地排版，只有在「配图制作」里手动点击生成才会发送本页提示词。</p>${footer('set','应用设置','Check')}`)
+}
+function chooseEngine(enabled){
+ remote=!!textModel&&enabled
+ try{localStorage.setItem('caijian-engine',remote?'gemini':'local')}catch{}
 }
 async function api(uri,body){
  const r=await fetch('/api/'+uri,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
@@ -748,7 +898,7 @@ async function api(uri,body){
 async function run(item,again=false){
  let result=draft(item,again?1-(item.v||0):0)
  if(remote){
-  const obj={topic:item.topic,scene:item.scene,source:item.source,date:item.date,facts:item.facts}
+  const obj={market:!!item.quotes,topic:item.topic,scene:item.scene,source:item.source,date:item.date,facts:item.facts}
   result=await api('generate',obj)
  }
  const d={...create(item),...result,edited:false,approved:false,reviewedAt:null,trace:result.trace||[]}
@@ -777,16 +927,31 @@ async function act(cmd,b){
  case 'menu':show('个人空间',nav(),'drawer');break
  case 'home':case 'close':modal.close();break
  case 'topics':topics();break
+ case 'sina':await loadNews(+arg);break
+ case 'quickRank':await loadNews(+$('scene').value===4?4:2);break
+ case 'retryNews':await loadNews(rankScene);break
+ case 'rankMode':setRank(+arg);break
+ case 'newsItem':await readStory(rankItems[+arg].url,true);break
+ case 'linkStory':await readStory($('link').value,false);break
+ case 'newsScan':uploadScreen(rankScene);break
+ case 'scan':uploadScreen($('scene')?+$('scene').value:+arg);break
+ case 'market':await marketPanel();break
+ case 'dateMarket':await marketPanel($('date').value);break
+ case 'retryQuotes':await fetchMarket($('quoteDay').value);break
+ case 'makeMarket':if(pending?.quotes&&pending.date===$('quoteDay').value)await run(pending);break
  case 'replay':s=await replay();docs.unshift(s);save();render();flow(2);break
  case 'sample':source(samples[+arg]);break
  case 'manual':source({topic:'',facts:'',source:'',scene:2,date:new Date().toLocaleDateString('sv-SE')});break
  case 'source':s.visual?openBrief(s):source(s,true);break
- case 'generate':{
+ case 'toArt':case 'generate':{
  const o={scene:+$('scene').value,sample:!!pending.sample}
  for(const key of ['topic','source','date','facts']){o[key]=$(key).value.trim();if(!o[key])throw Error('请填写选题、来源、日期和事实清单')}
- if(pending.url&&o.source===pending.source)o.url=pending.url
+ if(pending.url&&o.source===pending.source){o.url=pending.url;o.headline=pending.headline}
+ if(pending.scan)o.scan=true
+ if(pending.quotes&&o.source===pending.source&&o.date===pending.date&&o.facts===pending.facts&&o.scene===0)o.quotes=pending.quotes
+ if(k==='toArt'){openBrief(sourceBrief({...o,title:o.topic}));break}
  await run(o);break}
- case 'regen':show('重新生成文案','<p>将用原始素材和'+(remote?' Dify 工作流':'另一版本地模板')+'另建一份稿件，当前版本会保留。</p>'+msg+footer('again','生成新版本','Sparkles'));break
+ case 'regen':show('重新生成文案','<p>将用原始素材和'+(remote?' Gemini 模型（将发送原始素材，可能产生费用）':'另一版本地模板')+'另建一份稿件，当前版本会保留。</p>'+msg+footer('again','生成新版本','Sparkles'));break
  case 'again':await run(s,true);break
  case 'feed':{
  if(!online)throw Error('联网采集需要本地服务，请双击项目中的「启动工作台.command」。')
@@ -794,7 +959,7 @@ async function act(cmd,b){
  $('feed').innerHTML='<p>国家统计局 · 按发布日期排序</p>'+feed.map((o,i)=>btn('story:'+i,'Newspaper','<span>'+esc(o.topic)+'</span><small>'+o.date+'</small>','item')).join('');break}
  case 'story':{const o=feed[+arg];source({...o,...await api('story',{path:o.path})});break}
  case 'config':config();break
- case 'set':remote=$('mode').value==='remote'&&ready;modal.close();render();toast('已应用于本次会话');break
+ case 'set':chooseEngine($('mode').value==='remote');modal.close();render();toast(remote?'已切换到 Gemini':'已切换到本地模板');break
  case 'theme':if(s.theme!==+arg){s.theme=+arg;edit();render()}break
  case 'drafts':show('稿件箱',list(true));break
  case 'open':artPage=0;s=docs.find(x=>x.id===arg);modal.close();render();break
@@ -807,7 +972,7 @@ async function act(cmd,b){
  case 'review':review();break
  case 'export':await exportDoc();break
  case 'check':show('内容检查','<p>只检查数字是否出现于素材、部分涨跌幅对应关系、常见乱码和高风险用语。请人工复核语义和来源。</p><div class="read">'+esc(s.facts)+'</div><p class="'+(validate(s).length?'error':'')+'">'+esc(validate(s).join('，')||'规则检查通过，未发现上述问题。')+'</p>'+btn('source','Layers','查看或更新素材','outline')+footer('close','返回编辑','PencilLine'));break
- case 'guide':show('使用指南','<h3>生图工作流</h3><p>选择配图类型，录入名单或调用当前稿，检查提示词。保存排版稿后可逐页导入成图或调用 Gemini，终审后打包下载。</p><h3>从一份收盘稿开始</h3><p>打开「新建任务」，选择示例、采集公开选题或录入资料。核对来源和数据，再确认生成。</p><h3>试一次错误拦截</h3><p>在收盘示例正文中将 +1.28% 改成 +9.99%，观察内容检查和终审如何拦截。也可在新建任务里选择「Agent 纠错回放」。恢复数字，再点「审核并导出」。</p><h3>检查运行过程</h3><p>在工作流中展开每一步查看实际输入与输出。稿件仅保存在当前浏览器，导出后不会自动发帖。</p>'+footer('topics','新建任务','Plus'));break
+ case 'guide':show('使用指南','<h3>从新浪财经取材</h3><p>在新建任务里选新浪财经新闻榜，点击标题后核对原文摘录。也可识别新闻、财经事件或芝麻 AI 截图。网页榜不等同于 App 榜单。三大指数支持按交易日取数。</p><h3>生图工作流</h3><p>选择配图类型，录入名单或调用当前稿，检查提示词。保存排版稿后可逐页导入成图或调用 Gemini，终审后打包下载。</p><h3>从一份收盘稿开始</h3><p>打开「新建任务」，选择示例、采集公开选题或录入资料。核对来源和数据，再确认生成。</p><h3>试一次错误拦截</h3><p>在收盘示例正文中将 +1.28% 改成 +9.99%，观察内容检查和终审如何拦截。也可在新建任务里选择「Agent 纠错回放」。恢复数字，再点「审核并导出」。</p><h3>检查运行过程</h3><p>在工作流中展开每一步查看实际输入与输出。稿件仅保存在当前浏览器，导出后不会自动发帖。</p>'+footer('topics','新建任务','Plus'));break
  }
 }
 function edit(){s.edited=true;s.approved=false;delete s.reviewedAt;save(true)}
@@ -815,7 +980,7 @@ document.addEventListener('input',e=>{if(['body','title'].includes(e.target.id))
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-act]')
  if(!b||b.disabled)return
- const busy=['generate','again','feed','story','export','gemini'].includes(b.dataset.act.split(':')[0])
+ const busy=['newsItem','linkStory','makeMarket','generate','again','feed','story','export','gemini'].includes(b.dataset.act.split(':')[0])
  const html=b.innerHTML
  if(busy){if($('error'))$('error').textContent='';b.disabled=true;b.textContent='处理中…';modal.inert=true}
  try{await act(b.dataset.act,b)}catch(err){
@@ -826,10 +991,23 @@ document.addEventListener('click',async e=>{
 modal.oncancel=e=>{if(modal.inert)e.preventDefault()}
 render();document.fonts.ready.then(()=>drawPage($('art'),s,artPage))
 function openSection(){
+ if(location.hash==='#settings')config()
+ if(online&&location.hash==='#sina')loadNews()
+ if(online&&location.hash==='#market')marketPanel()
+ if(online&&location.hash==='#scan')uploadScreen(3)
  if(location.hash==='#artwork'||location.hash==='#references')openBrief(undefined,location.hash==='#references'?'refs':'local')
 }
 window.addEventListener('hashchange',openSection)
-if(location.protocol.startsWith('http'))api('config').then(x=>{online=!!x.studio;ready=!!x.dify;hasRefs=!!x.refs;imageModel=x.imageModel}).catch(()=>{}).finally(openSection)
+if(location.protocol.startsWith('http'))api('config').then(x=>{online=!!x.studio;scanReady=!!x.ocr;textModel=x.textModel;hasRefs=!!x.refs;imageModel=x.imageModel
+ if(online)document.querySelector('aside .menu').insertAdjacentHTML('beforeend',btn('sina:2','Newspaper','新浪财经榜'))
+ let localOnly=false
+ try{localOnly=localStorage.getItem('caijian-engine')==='local'}catch{}
+ if(!modal.open&&textModel&&!localOnly){
+  remote=true
+  const control=document.querySelector('header [data-act="config"]')
+  control.innerHTML=icon('Database')+'Gemini 文案'
+ }
+}).catch(()=>{}).finally(openSection)
 else openSection()
 
 </script></body></html>

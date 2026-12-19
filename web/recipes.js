@@ -12,10 +12,10 @@ const briefs=[
 const looks=['黑金科技感','未来科技风','极简现代风','水彩体积感','毛毡艺术','电影风','赛博朋克风','治愈风','伪 3D 手绘插画','纤维艺术','粘土风格','多巴胺配色','微缩模型风格','高级商务质感','未来主义风']
 const pathsToArt=[
  '同花顺热门板块选题 → 人工核对名单 → 配图 → 配乐',
- '整理知识文案 → 拆成四页 → 统一插图 → 配乐',
- '新闻榜或公开原文 → 提取摘要 → 配图 → 配乐',
- '整理一周财经事件 → 核对日期 → 时间线 → 配乐',
- '选取新闻 → 豆包播客 → 分镜配图 → 剪映对齐音画'
+ '芝麻 AI 理财知识文案 → 拆成四页 → 统一插图 → 配乐',
+ '新浪财经新闻榜或芝麻 AI 摘要 → 提取摘要 → 配图 → 配乐',
+ '新浪财经图解热点 → 一周财经事件 → 核对日期 → 时间线 → 配乐',
+ '新浪财经新闻榜 → 豆包播客 → 分镜配图 → 剪映对齐音画'
 ]
 const disclaimer='以上仅为信息整理，不作为投资建议。'
 const sceneFor=k=>Math.max(k-3,0)
@@ -51,6 +51,19 @@ function parseList(d){
  if(k!==0&&items.length>[12,8,8,10][k])errors.push('当前版式放不下全部证券，请分稿制作')
  return {items,errors}
 }
+// Use whole source sentences only. Keep the original available for comparison.
+function sourceBrief(d){
+ const k=d.scene+3, visual=fromBrief(k).visual
+ let facts=d.facts
+ if(k===5||k===7){
+  const limit=k===5?96:100
+  const sentences=rowsOf(d).flatMap(row=>row.split(/(?<=[。！？；])(?=[^”」』])/u))
+  const fit=sentences.filter(t=>t.trim()&&[...t].length<=limit).slice(0,k===5?6:8)
+  if(fit.length)facts=fit.join('\n')
+ }
+ return {topic:d.title,title:d.title,date:d.date,scene:d.scene,source:d.source,url:d.url,headline:d.headline,
+  scan:d.scan,sample:false,visual,facts,body:facts,originalFacts:d.facts,originalSource:d.source}
+}
 function checkBrief(d){
  if(!d.visual)return []
  const k=d.visual.k,rows=rowsOf(d),{errors,items}=parseList(d)
@@ -71,7 +84,7 @@ function checkBrief(d){
  if(k===5&&rows.length>6)errors.push('热点新闻最多六行要点')
  if(k===6&&(rows.length>7||rows.some(l=>!/(周[一二三四五六日天]|星期[一二三四五六日天]|\d{1,2}月\d{1,2}日|\d{1,2}[-/.]\d{1,2})/.test(l))))errors.push('日历最多七行，每行需包含日期或星期')
  if(k===7&&rows.length>8)errors.push('播客最多八个分镜')
- if(k>=4&&rows.some(l=>[...l].length>[120,48,32,100][k-4]))errors.push('单行请控制在 '+[120,48,32,100][k-4]+' 字以内，避免内容被截断')
+ if(k>=4&&rows.some(l=>[...l].length>[120,96,66,100][k-4]))errors.push('单行请控制在 '+[120,96,66,100][k-4]+' 字以内，避免内容被截断')
  return [...new Set(errors)]
 }
 function pageCount(d){return d.visual&&[4,7].includes(d.visual.k)?rowsOf(d).length:1}
@@ -86,4 +99,4 @@ function imagePrompt(d,page=0){
 function audioBrief(d){
  return '豆包播客提示词\n请根据以下材料制作中文财经播客，保留事实与数字，不增添预测。\n'+d.facts+'\n\n剪辑提示\n在剪映中检查开头。若有约 4 秒平台欢迎语，仅裁掉实际欢迎语。把 '+pageCount(d)+' 张图均分到剩余音轨，再按口播停顿微调。'
 }
-if(typeof module!=='undefined')module.exports={briefs,fromBrief,checkBrief,imagePrompt,parseList,pageCount}
+if(typeof module!=='undefined')module.exports={sourceBrief,briefs,fromBrief,checkBrief,imagePrompt,parseList,pageCount}

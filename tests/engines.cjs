@@ -1,0 +1,46 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const {resolve}=require('node:path')
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome'})
+ try{
+  const p=await browser.newPage()
+  p.setDefaultTimeout(6000)
+  const errors=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  const click=k=>p.locator('[data-act="'+k+'"]:visible').first().click()
+  const url='http://127.0.0.1:4387/'
+  const cfg=await (await p.request.get(url+'api/config')).json()
+  assert.ok(cfg.studio)
+  assert.ok(!JSON.stringify(cfg).includes('API_KEY'))
+  console.log('配置状态',cfg.textModel,cfg.imageModel)
+  assert.equal((await p.request.get(url+'.env')).status(),404)
+  await p.route('**/api/generate',async route=>{
+   await route.fulfill({json:{title:'试点书店延时营业',body:'书店试点夜间营业。',engine:'Gemini · 浏览器测试',trace:['规则检查通过，转人工终审']}})
+  })
+  await p.goto(url+'#settings')
+  await p.waitForSelector('#mode')
+  assert.equal(await p.inputValue('#mode'),cfg.textModel?'remote':'local')
+  assert.doesNotMatch(await p.innerText('dialog'),/Dify/)
+  await click('set')
+  if(cfg.textModel){
+   await click('topics');await click('sample:2')
+   assert.match(await p.innerText('dialog'),/Gemini/)
+   await click('generate')
+   await p.waitForSelector('dialog[open]',{state:'hidden'})
+   assert.equal(await p.inputValue('#title'),'试点书店延时营业')
+   await click('flow')
+   assert.match(await p.innerText('dialog'),/浏览器测试/)
+   await click('close')
+  }
+  await click('config');await p.selectOption('#mode','local');await click('set');await p.reload()
+  await p.waitForSelector('#mode')
+  assert.equal(await p.inputValue('#mode'),'local')
+  await p.goto('file://'+resolve('财笺工作台.html')+'#settings')
+  await p.waitForSelector('#mode')
+  assert.equal(await p.inputValue('#mode'),'local')
+  assert.match(await p.innerText('dialog'),/本机工作台/)
+  assert.deepEqual(errors,[])
+  console.log('文案模式切换、离线入口和密钥隔离检查通过')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

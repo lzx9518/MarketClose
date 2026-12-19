@@ -21,6 +21,9 @@ function draft(s,v=0){
  const title=v?['收盘观察','概念笔记','消息速读','日程提醒','声音简报'][s.scene]+'｜'+s.topic:s.topic
  const details=l.map(t=>t.replace(/[。；]$/,'')).join('。\n')+'。'
  let body=(v?'':intro+'\n\n')+details+'\n\n'+(v?'资料整理自'+s.source+'。':end)
+ if(s.quotes){
+  body=s.date+' 收盘\n\n'+s.quotes.map(q=>q.name+' '+q.change+'，报 '+q.close+'点').join('\n')+'\n\n资料来源 · '+s.source
+ }
  if(s.scene===0&&s.facts===samples[0].facts){
  const [a,b,c,total]=l
  body=(v?'收盘后，先看成交额。'+total+'。':'三大指数集体收涨，创业板指涨幅居首。')+'\n\n'+[a,b,c].join('\n')+'\n\n'+(v?'三大指数中，创业板指涨幅最大。':total+'。你最关注哪个指数的表现？')
@@ -39,6 +42,10 @@ function validate(s){
   }
  }
  const errors=[]
+ if(s.quotes)for(const q of s.quotes){
+  const row=s.body.split('\n').find(l=>l.includes(q.name))
+  if(!row||!numbers(row).includes(q.change)||!numbers(row).includes(q.close+'点'))errors.push('请核对 '+q.name+' 的点位及涨跌幅')
+ }
  if(!s.title.trim()||!s.body.trim())errors.push('标题和正文不能为空')
  if(extra.length)errors.push('素材中未找到 '+extra.join('、'))
  if(mismatches.length)errors.push('请核对涨跌幅 · '+[...new Set(mismatches)].join('、'))
