@@ -52,3 +52,45 @@ test('Dify HTTP 请求及响应字段（模拟服务）',async()=>{
   if(key===undefined)delete process.env.DIFY_API_KEY;else process.env.DIFY_API_KEY=key
  }
 })
+const {briefs,fromBrief,checkBrief,imagePrompt,pageCount}=require('../web/recipes.js')
+for(const [k,[label]] of briefs.entries())test(label+' · 本地和提示词共用资料',()=>{
+ const draft=fromBrief(k)
+ assert.deepEqual(validate(draft),[])
+ for(let i=0;i<pageCount(draft);i++){
+  const prompt=imagePrompt(draft,i)
+  assert.ok(prompt.includes(draft.facts.split('\n')[i]))
+  assert.match(prompt,/9:16/)
+  assert.match(prompt,/以上仅为信息整理，不作为投资建议。/)
+ }
+})
+test('人工录入需确认，拒绝重复代码、错配和未知代码',()=>{
+ const d=fromBrief(3);d.sample=false
+ assert.match(checkBrief(d).join(),/上市状态/)
+ d.visual.verified=true
+ assert.deepEqual(checkBrief(d),[])
+ d.body='示例影像 HK00003'
+ assert.match(checkBrief(d).join(),/不匹配/)
+ d.facts+='\n另一家公司 HK00003'
+ assert.match(checkBrief(d).join(),/重复/)
+ d.facts+='\n代码错误 US1234'
+ assert.match(checkBrief(d).join(),/格式/)
+})
+test('拒绝缺页理财图和没有日期的日历',()=>{
+ for(const k of [4,6])assert.ok(checkBrief({...fromBrief(k),facts:'一行信息'}).length)
+})
+test('Gemini 只发送选定页，不传文档图片（模拟接口）',async()=>{
+ const {generateImage}=require('../gemini.js')
+ const key=process.env.GEMINI_API_KEY
+ try{
+  process.env.GEMINI_API_KEY='test-key'
+  const r=await generateImage(imagePrompt(fromBrief(4),1),async(url,opt)=>{
+   const b=JSON.parse(opt.body)
+   assert.equal(b.response_format.aspect_ratio,'9:16')
+   assert.equal(b.response_format.image_size,'4K')
+   assert.doesNotMatch(b.input,/定义｜/)
+   assert.match(b.input,/原理｜/)
+   return Response.json({steps:[{content:[{type:'image',mime_type:'image/png',data:'dGVzdA=='}]}]})
+  })
+  assert.equal(r.type,'image/png')
+ }finally{if(key===undefined)delete process.env.GEMINI_API_KEY;else process.env.GEMINI_API_KEY=key}
+})

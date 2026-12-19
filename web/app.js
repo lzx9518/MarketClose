@@ -22,6 +22,7 @@ const nav=()=>`<div class="nav">
  <div class="brand">${logo}财笺 <b>Studio</b></div>
  <div class="menu">
  ${btn('home','PanelsTopLeft','创作工作台','active')}
+ ${btn('artwork','Image','生图工作流')}
  ${btn('topics','Radar','选题库')}
  ${btn('drafts','FolderOpen','稿件箱')}
  ${btn('flow','Workflow','工作流')}
@@ -32,6 +33,7 @@ const nav=()=>`<div class="nav">
 </div>`
 const status=()=>s.approved?'已终审':validate(s).length?'待修正':'待终审'
 function render(){
+ artPage=Math.min(artPage,pageCount(s)-1)
  app.innerHTML=`<aside>${nav()}</aside>
  <div class="right">
  <header><div>${btn('menu','Menu','','mobile','打开菜单')}<span class="desk">个人空间</span><span class="mobile">财笺 Studio</span>${icon('ChevronRight',14)}<strong>创作工作台</strong></div>
@@ -49,22 +51,22 @@ function render(){
  <div class="byline">${icon('Sparkles',14)}${esc(s.engine)} · ${s.scene===4?'口播稿':'社媒图文'}${s.edited?' · 已编辑':''}</div>
  <div id="quality"></div>
  </section>
- <section class="preview"><div class="row"><h2>${icon('Image',19)}海报预览</h2><div><small>3:4</small>${btn('zoom','Maximize2','','flat','放大预览')}</div></div>
+ <section class="preview ${s.visual?'vertical':''}"><div class="row"><h2>${icon('Image',19)}海报预览</h2><div>${btn('artwork','Sparkles',s.visual?'编辑方案':'生图工作流','flat')}<small>${s.visual?'9:16':'3:4'}</small>${btn('zoom','Maximize2','','flat','放大预览')}</div></div>
  <div class="stage"><canvas id="art" role="img" data-act="zoom"></canvas></div>
- <div class="swatches"><span>配色</span>${themes.map(([name,bg],i)=>btn('theme:'+i,null,'<u style="background:'+bg+'"></u>'+name,i===s.theme?'selected':'')).join('')}</div>
+ ${s.visual?'<div class="artTools">'+pager(artPage,pageCount(s),'slide')+btn('media','Image','配图制作','outline')+'</div><small class="artMeta">'+esc(briefs[s.visual.k][0]+' · '+s.visual.look+' · '+(s.art?.[artPage]?.provider||'本地排版'))+'</small>':`<div class="swatches"><span>配色</span>${themes.map(([name,bg],i)=>btn('theme:'+i,null,'<u style="background:'+bg+'"></u>'+name,i===s.theme?'selected':'')).join('')}</div>`}
  </section>
  </div></main></div>`
  save();update()
 }
 function update(){
  const errors=validate(s)
- const st=['选题确认','素材整理','文案生成','海报排版','人工终审']
+ const st=['选题确认','素材整理','文案生成',s.visual?'配图制作':'海报排版','人工终审']
  $('steps').innerHTML=st.map((t,i)=>btn(i===4?'review':'flow:'+i,null,'<span class="step '+(i===4&&!s.approved?'pending':'')+'">'+(i===4&&!s.approved?'5':icon('Check',14))+'</span>'+t,'flat')).join('<div class="connector"></div>')
  $('tc').textContent=s.title.length+' / 36';$('bc').textContent=s.body.length+' 字'
  $('quality').innerHTML=`<button class="check ${errors.length?'bad':''}" data-act="check"><span>${icon(errors.length?'ShieldAlert':'ShieldCheck',20)}<b>内容检查</b></span><span>${errors.length?errors.length+' 项待修正':s.approved?'人工终审通过':'规则检查通过'}${icon('ChevronRight',15)}</span></button>
  ${errors.length?'<p class="error">'+errors.map(esc).join('，')+'</p>':''}`
  $('recent').innerHTML=list()
- paint($('art'),s)
+ drawPage($('art'),s,artPage)
 }
 function show(title,html,cls=''){
  modal.className=cls
@@ -97,17 +99,31 @@ function review(){
  show('审核并导出',`<div class="review"><canvas id="mini"></canvas><div><h3>${esc(s.title)}</h3><p>${esc(s.source)} · ${s.date}${s.sample?' · 模拟数据':''}</p><div class="read">${esc(s.body)}</div></div></div>
  <h3>原始素材</h3><div class="read">${esc(s.facts)}</div>
  ${errors.length?'<p class="error">'+errors.map(esc).join('<br>')+'</p>'+footer('close','返回修改','PencilLine'):`<p>规则检查通过。请人工核对名称、数字对应关系、时间及海报摘要。${s.sample?'演示内容不可作为真实资讯发布。':''}</p>
- <label class="confirm"><input id="ok" type="checkbox" ${s.approved?'checked':''}>我已核对图文与来源，确认${s.sample?'仅作演示':'导出'}</label>
+ <label class="confirm"><input id="ok" type="checkbox" ${s.approved?'checked':''}>我已核对全部图片、正文与来源，确认${s.sample?'仅作演示':'导出'}</label>
  ${msg}${footer('export','导出图文包 ZIP','Download')}`}`)
- paint($('mini'),s)
+ drawPage($('mini'),s,0)
+ if(s.visual){
+  const strip=document.createElement('div');strip.className='proofStrip'
+  $('mini').closest('.review').after(strip)
+  for(let i=1;i<pageCount(s);i++){const c=document.createElement('canvas');strip.append(c);drawPage(c,s,i)}
+ }
  if($('ok')){let b=modal.querySelector('[data-act=export]');b.disabled=!$('ok').checked;$('ok').onchange=()=>b.disabled=!$('ok').checked}
 }
 async function exportDoc(){
  if(!$('ok')?.checked||validate(s).length)return
  const current=s,stamp=new Date().toISOString()
- const png=await new Promise(r=>$('art').toBlob(r,'image/png'))
- const u=fflate.strToU8
- const blob=new Blob([fflate.zipSync({'海报.png':new Uint8Array(await png.arrayBuffer()),'正文.txt':u((current.sample?'【模拟数据，仅供演示】\n':'')+current.title+'\n\n'+current.body+'\n\n来源：'+current.source+' '+current.date+'\n'+(current.url||'')+'\n仅供参考，不构成投资建议。'),'审核记录.json':u(JSON.stringify({...current,scene:scenes[current.scene],theme:themes[current.theme][0],approved:true,reviewedAt:stamp},null,2))},{level:1})],{type:'application/zip'})
+ const u=fflate.strToU8,files={}
+ for(let i=0;i<pageCount(current);i++){
+  const c=document.createElement('canvas'),prefix=current.visual?'配图-'+(i+1):'海报'
+  await paintPage(c,current,i,2)
+  const png=await new Promise(r=>c.toBlob(r,'image/png'))
+  if(!png)throw Error('图片生成失败，请重新尝试')
+  files[prefix+'.png']=new Uint8Array(await png.arrayBuffer())
+  if(current.visual)files[prefix+'-提示词.txt']=u(imagePrompt(current,i))
+  c.width=c.height=0
+ }
+ if(current.visual?.k===7)files['播客制作.txt']=u(audioBrief(current))
+ const blob=new Blob([fflate.zipSync({...files,'正文.txt':u((current.sample?'【模拟数据，仅供演示】\n':'')+current.title+'\n\n'+current.body+'\n\n来源：'+current.source+' '+current.date+'\n'+(current.url||'')+'\n仅供参考，不构成投资建议。'),'审核记录.json':u(JSON.stringify({...current,scene:scenes[current.scene],theme:current.visual?.look||themes[current.theme][0],approved:true,reviewedAt:stamp},null,2))},{level:1})],{type:'application/zip'})
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(current.sample?'演示-':'')+current.title.replace(/[/\\:*?"<>|]/g,'_')+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  current.approved=true;current.reviewedAt=stamp;save();modal.close();render();toast('图文包已生成，包含海报、正文与审核记录')
 }
@@ -116,7 +132,7 @@ function flow(index){
  ['选题确认',scenes[s.scene]+' · '+s.topic,s.sample?'内置演示素材':s.url?'国家统计局公开稿件':'人工录入'],
  ['素材整理',s.source+' · '+s.date,lines(s).length+' 条素材\n'+s.facts],
  ['文案生成',s.engine+' · '+scenes[s.scene],(s.trace||[]).join('\n')+'\n当前稿件 · '+s.title+'\n'+s.body],
- ['海报排版',themes[s.theme][0]+' · 1080 × 1440 px','Canvas 按当前标题及原始清单排版。长文只展示摘要，完整稿件随包导出。'],
+ s.visual?['配图制作',briefs[s.visual.k][0]+' · '+nPage(s),pathsToArt[s.scene]+'\n'+Array.from({length:pageCount(s)},(_,i)=>(s.art?.[i]?.provider||'本地排版')+' · '+imagePrompt(s,i)).join('\n')]:['海报排版',themes[s.theme][0]+' · 1080 × 1440 px','Canvas 按当前标题及原始清单排版。长文只展示摘要，完整稿件随包导出。'],
  ['人工终审',status(),validate(s).join('\n')|| (s.approved?'已核对并生成图文包。':'数字、乱码和高风险用语初筛通过，仍需人工核对。')]]
  show('工作流记录',`<p>${esc(s.topic)} · ${s.sample?'演示稿':'当前稿件'}</p>`+rows.map(([k,v,detail],i)=>`<details ${i===index?'open':''}><summary><strong>${k}</strong><small>${esc(v)}</small></summary><div class="read">${esc(detail.trim())}</div></details>`).join('')+footer('review','进入终审','ClipboardCheck'))
 }
@@ -124,7 +140,7 @@ function config(){
  show('生成设置',`<p>本地模式按场景套用模板。Dify 模式将确认的素材发给已配置的工作流，按规则检查模型初稿，必要时退回一次修订。</p>
  <label for="mode">文案引擎</label><select id="mode"><option value="local">本地模板 · 离线可用</option><option value="remote" ${ready?'':'disabled'} ${remote?'selected':''}>Dify 工作流 · ${ready?'已配置':'未配置'}</option></select>
  <p>${ready?'可切换引擎后新建任务或重新生成。':online?'在项目 .env 文件中配置 DIFY_API_KEY 并重启本地服务。':'请使用项目中的启动脚本打开联网版。'} 密钥只保存在服务端。</p>
- <p>海报通过本地模板排版，不向外部生图服务发送数据。</p>${footer('set','应用设置','Check')}`)
+ <p>生图引擎 · ${imageModel?esc(imageModel):'Gemini 未配置'}。默认本地排版，只有手动选择 Gemini 生成时才会发送本页提示词。</p>${footer('set','应用设置','Check')}`)
 }
 async function api(uri,body){
  const r=await fetch('/api/'+uri,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
@@ -139,19 +155,35 @@ async function run(item,again=false){
   result=await api('generate',obj)
  }
  const d={...create(item),...result,edited:false,approved:false,reviewedAt:null,trace:result.trace||[]}
- docs.unshift(d);s=d;save();modal.close();render();toast('新稿已保存 · '+s.engine)
+ if(d.visual){delete d.art;d.title=item.title;if(!remote)d.body=(again?'根据已确认的清单整理。\n':'')+item.facts}
+ docs.unshift(d);s=d;artPage=0;save();modal.close();render();toast('新稿已保存 · '+s.engine)
 }
 let feed=[]
 async function act(cmd,b){
  const [k,arg]=cmd.split(':')
  switch(k){
+ case 'artwork':openBrief();break
+ case 'scene':if(+arg!==brief.scene)openBrief(fromBrief(+arg?3+(+arg):0),tab);break
+ case 'own':{
+  const k=brief.visual.k
+  openBrief({...s,body:s.facts,scene:sceneFor(k),visual:{...brief.visual,verified:false}},tab);break}
+ case 'blank':openBrief({...fromBrief(brief.visual.k),sample:false,source:'',topic:'',title:'',facts:'',body:''},tab);break
+ case 'example':openBrief(fromBrief(brief.visual.k),tab);break
+ case 'view':tab=arg;previewPage=0;drawEditor();break
+ case 'turn':previewPage=+arg;refreshProof();break
+ case 'commitArt':commitBrief();break
+ case 'copyImagePrompt':await copyPrompt(b);break
+ case 'slide':artPage=+arg;render();break
+ case 'media':if(validate(s).length){toast('请先修正稿件错误');break}managePage();break
+ case 'gemini':await requestGemini();break
+ case 'restore':delete s.art[artPage];edit();modal.close();render();break
  case 'menu':show('个人空间',nav(),'drawer');break
  case 'home':case 'close':modal.close();break
  case 'topics':topics();break
  case 'replay':s=await replay();docs.unshift(s);save();render();flow(2);break
  case 'sample':source(samples[+arg]);break
  case 'manual':source({topic:'',facts:'',source:'',scene:2,date:new Date().toLocaleDateString('sv-SE')});break
- case 'source':source(s,true);break
+ case 'source':s.visual?openBrief(s):source(s,true);break
  case 'generate':{
  const o={scene:+$('scene').value,sample:!!pending.sample}
  for(const key of ['topic','source','date','facts']){o[key]=$(key).value.trim();if(!o[key])throw Error('请填写选题、来源、日期和事实清单')}
@@ -168,25 +200,25 @@ async function act(cmd,b){
  case 'set':remote=$('mode').value==='remote'&&ready;modal.close();render();toast('已应用于本次会话');break
  case 'theme':if(s.theme!==+arg){s.theme=+arg;edit();render()}break
  case 'drafts':show('稿件箱',list(true));break
- case 'open':s=docs.find(x=>x.id===arg);modal.close();render();break
+ case 'open':artPage=0;s=docs.find(x=>x.id===arg);modal.close();render();break
  case 'copy':{
  const value=(s.sample?'【模拟数据，仅供演示】\n':'')+s.title+'\n\n'+s.body
  try{await navigator.clipboard.writeText(value);toast('已复制标题和正文')}catch{show('复制文案','<textarea id="manualCopy" readonly>'+esc(value)+'</textarea>');$('manualCopy').select()}
  break}
  case 'flow':flow(+(arg||2));break
- case 'zoom':show('海报预览 · 1080 × 1440 px','<canvas id="big"></canvas>','zoom');paint($('big'),s);break
+ case 'zoom':show(s.visual?'竖版预览 · 第 '+(artPage+1)+' 张':'海报预览 · 1080 × 1440 px','<canvas id="big"></canvas>','zoom');drawPage($('big'),s,artPage);break
  case 'review':review();break
  case 'export':await exportDoc();break
  case 'check':show('内容检查','<p>只检查数字是否出现于素材、部分涨跌幅对应关系、常见乱码和高风险用语。请人工复核语义和来源。</p><div class="read">'+esc(s.facts)+'</div><p class="'+(validate(s).length?'error':'')+'">'+esc(validate(s).join('，')||'规则检查通过，未发现上述问题。')+'</p>'+btn('source','Layers','查看或更新素材','outline')+footer('close','返回编辑','PencilLine'));break
- case 'guide':show('使用指南','<h3>从一份收盘稿开始</h3><p>打开「新建任务」，选择示例、采集公开选题或录入资料。核对来源和数据，再确认生成。</p><h3>试一次错误拦截</h3><p>在收盘示例正文中将 +1.28% 改成 +9.99%，观察内容检查和终审如何拦截。也可在新建任务里选择「Agent 纠错回放」。恢复数字，再点「审核并导出」。</p><h3>检查运行过程</h3><p>在工作流中展开每一步查看实际输入与输出。稿件仅保存在当前浏览器，导出后不会自动发帖。</p>'+footer('topics','新建任务','Plus'));break
+ case 'guide':show('使用指南','<h3>生图工作流</h3><p>选择配图类型，录入名单或调用当前稿，检查提示词。保存排版稿后可逐页导入成图或调用 Gemini，终审后打包下载。</p><h3>从一份收盘稿开始</h3><p>打开「新建任务」，选择示例、采集公开选题或录入资料。核对来源和数据，再确认生成。</p><h3>试一次错误拦截</h3><p>在收盘示例正文中将 +1.28% 改成 +9.99%，观察内容检查和终审如何拦截。也可在新建任务里选择「Agent 纠错回放」。恢复数字，再点「审核并导出」。</p><h3>检查运行过程</h3><p>在工作流中展开每一步查看实际输入与输出。稿件仅保存在当前浏览器，导出后不会自动发帖。</p>'+footer('topics','新建任务','Plus'));break
  }
 }
 function edit(){s.edited=true;s.approved=false;delete s.reviewedAt;save(true)}
-document.addEventListener('input',e=>{if(['body','title'].includes(e.target.id)){s[e.target.id]=e.target.value;edit();update()}})
+document.addEventListener('input',e=>{if(['body','title'].includes(e.target.id)){s[e.target.id]=e.target.value;if(e.target.id==='title'&&s.art){delete s.art;toast('标题已改，配图恢复为本地排版');const a=document.querySelector('.artMeta');if(a)a.textContent='本地排版'}edit();update()}})
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-act]')
  if(!b||b.disabled)return
- const busy=['generate','again','feed','story','export'].includes(b.dataset.act.split(':')[0])
+ const busy=['generate','again','feed','story','export','gemini'].includes(b.dataset.act.split(':')[0])
  const html=b.innerHTML
  if(busy){if($('error'))$('error').textContent='';b.disabled=true;b.textContent='处理中…';modal.inert=true}
  try{await act(b.dataset.act,b)}catch(err){
@@ -195,5 +227,10 @@ document.addEventListener('click',async e=>{
  }finally{if(busy){b.disabled=false;b.innerHTML=html;modal.inert=false}}
 })
 modal.oncancel=e=>{if(modal.inert)e.preventDefault()}
-render();document.fonts.ready.then(()=>paint($('art'),s))
-if(location.protocol.startsWith('http'))api('config').then(x=>{online=!!x.studio;ready=!!x.dify}).catch(()=>{})
+render();document.fonts.ready.then(()=>drawPage($('art'),s,artPage))
+function openSection(){
+ if(location.hash==='#artwork'||location.hash==='#references')openBrief(undefined,location.hash==='#references'?'refs':'local')
+}
+window.addEventListener('hashchange',openSection)
+if(location.protocol.startsWith('http'))api('config').then(x=>{online=!!x.studio;ready=!!x.dify;hasRefs=!!x.refs;imageModel=x.imageModel}).catch(()=>{}).finally(openSection)
+else openSection()

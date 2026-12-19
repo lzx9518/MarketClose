@@ -58,3 +58,141 @@ function paint(c,s){
  text(s.sample?'模拟数据  /  仅供演示':'资料整理  /  非投资建议',1010,1374,31,bright,500,400,'right')
  c.setAttribute('aria-label',s.title+' · '+items.join('，'))
 }
+
+// Local editorial layout is deterministic. Detailed materials are passed to Gemini only on request.
+function paintVertical(canvas,d,page=0,scale=1){
+ const {k,look}=d.visual
+ const palettes=[
+ ['#171e24','#ffefd2','#edc27a','#222d36','#c1c4c5'],
+ ['#072732','#edfcff','#7ae4d9','#113746','#aed0d5'],
+ ['#f6f3e9','#223440','#096969','#e3ebe5','#485d62'],
+ ['#eef4fa','#1f3449','#286398','#dae7f4','#4a5869'],
+ ['#fff3df','#4a2a2a','#99462a','#f4dfc2','#6c4831']]
+ const [bg,ink,accent,panel,muted]=palettes[[0,1,2,3,4,0,1,2,3,4,4,3,2,0,1][looks.indexOf(look)]??1]
+ canvas.width=1080*scale;canvas.height=1920*scale
+ const g=canvas.getContext('2d');g.scale(scale,scale)
+ function box(x,y,w,h,color,r=0){g.fillStyle=color;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
+ function print(t,x,y,size,color=ink,weight=500,max=946,align='left'){
+  g.fillStyle=color;g.font=weight+' '+size+'px "IBM Plex Sans","PingFang SC",sans-serif';g.textAlign=align;g.fillText(t,x,y,max)
+ }
+ function line(x,y,u,v,col=accent,weight=2){g.strokeStyle=col;g.lineWidth=weight;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke()}
+ function wrap(str,x,y,n,sz,leading,width=936){
+  const a=Array.from(str)
+  let row=0
+  for(let i=0;i<a.length;){
+   let end=Math.min(i+n,a.length)
+   if(/[，。；、？！）】」]/.test(a[end]||''))end++
+   print(a.slice(i,end).join(''),x,y+row*leading,sz,ink,500,width)
+   row++;i=end
+  }
+ }
+ box(0,0,1080,1920,bg)
+ print('财笺    /    '+briefs[k][0],64,108,39,accent,600)
+ print(d.sample?'虚构数据 · 仅供演示':d.date,1014,108,34,muted,500,410,'right')
+ line(64,154,1016,154,muted)
+ const title=Array.from(d.title),split=title.length>11?Math.ceil(title.length/2):11
+ wrap(d.title,60,290,split,Math.min(110,Math.floor(950/Math.min(split,title.length||1))),88)
+ // A small isometric line illustration. No price or trend information is encoded.
+ function layers(x,y,size){
+  g.save();g.translate(x,y);g.scale(size,size)
+  for(let layer=3;layer>=0;layer--){
+   g.save();g.translate(0,layer*32)
+   g.beginPath();g.moveTo(-200,0);g.lineTo(0,-90);g.lineTo(200,0);g.lineTo(0,90);g.closePath()
+   g.fillStyle=layer?panel:accent;g.fill();g.strokeStyle=accent;g.lineWidth=4;g.stroke()
+   if(!layer)for(let i=1;i<8;i++){
+    const t=i/8;line(-200+t*200,-90*t,200*t,90-90*t,bg,2);line(200-t*200,-90*t,-200*t,90-90*t,bg,2)
+   }
+   g.restore()
+  }
+  g.restore()
+ }
+ function illustration(){
+  g.save()
+  g.translate(540,800)
+  function circle(x,y,r,color){g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
+  circle(0,0,235,panel)
+  if(k===7){
+   for(let i=-22;i<=22;i++){
+    const amp=(35+Math.abs(130*Math.cos(i*.45+page)*Math.sin(i*1.2+1)))*(1-Math.abs(i)/32)
+    box(i*18-5,-amp,10,2*amp,accent,5)
+   }
+  }else if(k===4){
+   if(page===1){
+    g.fillStyle=accent;g.beginPath();g.moveTo(-67,165);g.lineTo(0,24);g.lineTo(67,165);g.fill()
+    line(-314,-41,317,132,ink,13)
+    for(let i=0;i<4;i++)box(128,51-i*44,142,38,accent,14)
+    box(-263,-86,110,40,accent,14)
+   }else if(page===3){
+    g.fillStyle=accent;g.beginPath();g.moveTo(0,-166);g.lineTo(165,-110);g.quadraticCurveTo(168,111,0,191);g.quadraticCurveTo(-168,111,-165,-110);g.fill()
+    line(-78,-2,-17,61,bg,18);line(-22,61,87,-57,bg,18)
+   }else{
+    for(let i=-1;i<=1;i++){
+     const h=[3,6,4][i+1]+(page===2?i*2:0)
+     for(let j=0;j<h;j++)box(i*197-90,130-j*47,180,39,i===0?accent:muted,18)
+    }
+    line(-329,196,329,196,ink,6)
+   }
+  }else if(k===6){
+   box(-232,-159,464,341,accent,32);box(-216,-84,432,250,bg,16)
+   for(let j=0;j<2;j++)for(let i=0;i<5;i++)box(-180+i*78,-40+j*98,48,48,i===1&&j===0?accent:panel,9)
+   for(const x of [-132,132])box(x,-191,26,72,ink,12)
+  }else if(k===5){
+   for(let i=2;i>=0;i--){g.save();g.rotate((i-1)*.15);box(-209+i*21,-133-i*16,401,316,i===0?bg:accent,18);g.restore()}
+   box(-144,-71,128,136,accent,9)
+   for(let i=0;i<4;i++)line(9,-64+39*i,135,-64+39*i,ink,12)
+   line(-145,105,137,105,muted,10)
+  }
+  g.restore()
+ }
+ const rows=rowsOf(d),{items}=parseList(d),count=pageCount(d)
+ const stock=(a,x,y,w)=>{
+  print(a.name,x,y,46,ink,600,w)
+  print(a.code,x,y+55,37,accent,500,w)
+  if(a.tag)print(a.tag,x,y+108,33,muted,400,w)
+ }
+ if(k===0){
+  ;['上游','中游','下游'].forEach((group,i)=>{
+   const top=433+i*427,set=items.filter(a=>a.group===group)
+   box(60,top,960,392,panel,30);print(group,104,top+91,60,accent,600)
+   layers(896,top+57,.34)
+   line(104,top+136,973,top+136,muted,1.5)
+   set.forEach((a,j)=>stock(a,104+j*884/set.length,top+220,884/set.length-22))
+  })
+ }else if(k===1){
+  layers(540,992,.93)
+  items.forEach((a,i)=>{
+   const y=478+Math.floor(i/2)*312,x=i%2?720:64
+   print(a.group,x,y,42,accent,500,288)
+   stock(a,x,y+66,292)
+   g.setLineDash([8,12]);line(i%2?697:353,y-10,i%2?620:460,1012,muted,3);g.setLineDash([])
+  })
+ }else if(k===2||k===3){
+  if(k===2)wrap(rows[0],70,489,20,45,62)
+  else{layers(540,468,.54);line(63,605,1014,605,muted)}
+  items.forEach((a,i)=>{
+   const x=i%2?555:64,y=(k===2?758:645)+Math.floor(i/2)*(k===2?241:212)
+   box(x,y,460,195,panel,20);stock(a,x+32,y+63,390)
+  })
+ }else if(count>1||k===7){
+  print((page+1)+' / '+count,65,525,65,accent,600)
+  illustration()
+  const [lead,...rest]=rows[page].split('｜')
+  if(rest.length)print(lead,72,1193,68,accent,600,930)
+  wrap(rest.length?rest.join('｜'):lead,72,rest.length?1300:1170,18,50,65)
+ }else{
+  const pitch=Math.min(335,1290/rows.length)
+  if(rows.length<4){g.save();g.translate(216,81);g.scale(.6,.6);illustration();g.restore()}
+  rows.forEach((row,i)=>{
+   const y=(rows.length<4?740:432)+i*pitch
+   box(60,y,960,pitch-22,panel,23)
+   const m=k===6&&row.match(/^(\S+)\s+(.+)$/)
+   if(m){print(m[1],92,y+65,37,accent,600,817);wrap(m[2],92,y+125,18,43,48,880)}
+   else wrap(row,99,y+76,17,48,55,872)
+  })
+ }
+ line(65,1754,1015,1754,muted)
+ print(d.source,66,1819,31,muted,400,685)
+ print(d.sample?'示例':d.date,1014,1819,31,muted,400,253,'right')
+ print(disclaimer,66,1880,33,ink,500)
+ canvas.setAttribute('aria-label',d.title+' '+(page+1)+' / '+count)
+}

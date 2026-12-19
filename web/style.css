@@ -21,3 +21,29 @@ dialog{border:0;max-height:90dvh;border-radius:16px;width:min(564px,94vw);paddin
 @media(max-width:430px){.top h1{font-size:18px}.top button{padding:0 6px}.actions .outline svg{display:none}.actions{gap:4px}.top{gap:4px}header strong{font-size:12px}}
 
 .replay{border-block:1px solid var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:16px 0;margin-top:16px}.replay button{color:var(--teal)}
+/* Production briefs use the same editor frame, with a vertical proof instead of the 3:4 cover. */
+.recipes{width:min(1060px,96vw);max-height:95dvh;padding-bottom:0}
+.recipes>.row{margin:0;border:0}.recipeNav,.tabs,.starter,.recipeFoot,.pager,.artTools,.imageButtons,.import{display:flex;align-items:center;gap:10px}
+.recipeNav,.tabs{border-bottom:1px solid var(--line)}.tabs{justify-content:center;gap:3px}
+.recipeNav button,.tabs button{border-radius:0;min-height:43px;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}.tabs button{padding:0 9px}
+.recipeNav .picked,.tabs .picked{color:var(--teal);font-weight:600;border-bottom-color:var(--teal)}
+.recipeGrid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:24px;padding:18px 0}
+.recipeGrid>div{min-width:0}.fields label{margin:11px 0 5px}.fields input,.fields select{padding:7px 10px}.route,.valid{font-size:13px;color:var(--teal)}.route{background:var(--soft);padding:10px 12px;border-radius:7px}
+.starter{margin-top:10px;gap:4px;flex-wrap:wrap}.starter button{padding:0 8px;border:1px solid var(--line)}
+#issues{margin-top:12px;font-size:13px}
+#vFacts{min-height:155px;padding:9px 12px;line-height:1.62}
+.proof{background:var(--soft);border-radius:10px;padding:0 14px 14px}
+#output{display:flex;flex-direction:column;align-items:center;gap:9px;padding-top:14px;text-align:center}
+#proofPic,.examplePic{width:auto;height:clamp(348px,51vh,526px);max-width:100%;object-fit:contain;border-radius:4px}
+.pager{justify-content:center;gap:7px;font-size:13px}
+.recipeFoot{position:sticky;bottom:0;padding:14px 0;border-top:1px solid var(--line);background:white;justify-content:space-between}
+.recipeFoot button{flex-shrink:0}
+.promptBlock,.proof details{text-align:left;white-space:pre-wrap;line-height:1.75;max-height:43vh;overflow:auto;overflow-wrap:anywhere;padding:12px 14px;border:1px solid var(--line);border-radius:7px;background:white;width:100%}
+.import{display:inline-flex;cursor:pointer;margin:0;min-height:36px;padding:0 12px;color:var(--teal);border:1px solid var(--line);border-radius:7px;background:white}
+.import:hover{background:var(--active)}.import input{position:absolute;width:1px;height:1px;opacity:0}.import:focus-within{outline:2px solid var(--teal)}
+.artTools,.imageButtons{flex-wrap:wrap;justify-content:center;margin:14px 0 6px}.artMeta{text-align:center}
+.vertical #art{max-width:clamp(264px,calc((100vh - 401px)*.5625),370px)}
+.proofStrip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+#big{max-height:72vh;object-fit:contain}
+@media(max-width:800px){.recipes{padding-inline:15px}.recipeGrid{gap:12px}.recipeNav,.tabs{gap:2px;overflow:auto}.recipeNav button,.tabs button{padding-inline:7px}.recipeGrid .pair{gap:7px}.fields label small{font-size:12px}.recipeGrid .fields input{padding-inline:6px}}
+@media(max-width:710px){.recipeGrid{display:block}.proof{margin-top:14px}.recipeFoot small{max-width:52%}.recipeFoot button{padding-inline:9px}.recipeFoot{padding:10px 0}.recipeNav{flex-wrap:wrap}.recipeNav button{font-size:13px;min-height:38px}.recipeGrid .pair{grid-template-columns:repeat(2,minmax(0,1fr))}.fields .starter{gap:2px}.starter button{font-size:12px}.stage{min-width:0}.vertical .row>div{gap:1px}.preview .row .flat{font-size:12px}.imageButtons{gap:6px}.fields label{flex-wrap:wrap}}

@@ -44,6 +44,7 @@ function validate(s){
  if(mismatches.length)errors.push('请核对涨跌幅 · '+[...new Set(mismatches)].join('、'))
  if(/稳赚|必涨|保本保收益|保证收益|零风险|建议买入|强烈推荐|涨停预定|翻倍首选|闭眼买/.test(text+s.facts))errors.push('含收益承诺或交易引导，请修改')
  if(/[\uFFFD\u0000-\u0008]|\?{3}|□{2}/.test(text+s.facts))errors.push('发现疑似乱码')
+ if(s.visual)errors.push(...(typeof module!=='undefined'?require('./recipes.js').checkBrief:checkBrief)(s))
  return errors
 }
 function create(s){return {...s,...draft(s),id:crypto.randomUUID(),theme:0,approved:false,time:Date.now()}}

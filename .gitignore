@@ -1,3 +1,5 @@
 .env
 .taste-skill/
 .DS_Store
+
+.local-refs/
