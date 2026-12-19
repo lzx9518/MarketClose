@@ -1,0 +1,78 @@
+const http=require('node:http'),fs=require('node:fs'),path=require('node:path')
+const {execFile}=require('node:child_process')
+const {runEditor}=require('./web/core.js')
+const port=Number(process.env.PORT||4387)
+const base='https://www.stats.gov.cn/sj/zxfb/'
+const storyPath=/^\.\/\d{6}\/t(\d{4})(\d{2})(\d{2})_\d+\.html$/
+const clean=html=>html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,'').replace(/<[^>]+>/g,'').replace(/&nbsp;|&#160;|\s+/g,' ').replaceAll('&amp;','&').trim()
+function parseFeed(html){
+ const results=new Map()
+ for(const [,p,title] of html.matchAll(/<a\b[^>]*?href=["']([^"']+)["'][^>]*?title=["']([^"']+)["']/gi)){
+  const m=p.match(storyPath)
+  if(m&&clean(title)&&results.size<8)results.set(p,{topic:clean(title).slice(0,36),date:m.slice(1).join('-'),scene:2,source:'国家统计局',path:p})
+ }
+ if(!results.size)throw Error('未识别到公开稿件，请改用手动录入。')
+ return [...results.values()].sort((a,b)=>b.date.localeCompare(a.date))
+}
+function article(html){
+ const parts=[...html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map(m=>clean(m[1]))
+ .filter(t=>t.length>=22&&t.length<=520&&/[。，]/.test(t)&&!/(版权所有|网站标识码|ICP备|联系我们|浏览器|主办单位|技术支持)/.test(t))
+ if(!parts.length)throw Error('该稿件未提取到正文，请使用手动录入。')
+ return [...new Set(parts)].slice(0,4).join('\n')
+}
+function readPublic(url){
+ return new Promise((resolve,reject)=>execFile('/usr/bin/curl',['-q','-fsS','--max-time','15','--max-filesize','3500000',url],{maxBuffer:3500000,timeout:17000},(e,v)=>e?reject(Error('国家统计局暂时无法访问，请稍后重试或手动录入。')):resolve(v)))
+}
+function verifyInput(data){
+ const item={scene:data.scene}
+ if(!Number.isInteger(item.scene)||item.scene<0||item.scene>4)throw Error('场景无效')
+ for(const [key,max] of Object.entries({topic:36,facts:2500,date:10,source:80})){
+  if(typeof data[key]!=='string'||!data[key].trim()||data[key].length>max)throw Error('选题或素材长度不符合要求')
+  item[key]=data[key].trim()
+ }
+ return item
+}
+async function callDify(context){
+ const url=new URL((process.env.DIFY_BASE_URL||'https://api.dify.ai/v1').replace(/\/$/,'')+'/workflows/run')
+ if(url.protocol!=='https:'&&!['127.0.0.1','localhost'].includes(url.hostname))throw Error('远程 Dify 需要 HTTPS')
+ if(!process.env.DIFY_API_KEY)throw Error('未配置 Dify 密钥')
+ let response
+ try{response=await fetch(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(65000),headers:{Authorization:'Bearer '+process.env.DIFY_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({inputs:{payload:JSON.stringify(context)},response_mode:'blocking',user:'caijian-local'})})}catch{throw Error('工作流连接超时或不可用，请检查服务地址。')}
+ if(!response.ok)throw Error('Dify 返回 '+response.status+'，请检查密钥和工作流发布状态。')
+ const data=(await response.json()).data
+ if(data?.status!=='succeeded'||!data.outputs?.result)throw Error('工作流未成功，请检查 Dify 运行日志。')
+ try{return JSON.parse(data.outputs.result)}catch{throw Error('工作流返回格式不正确')}
+}
+async function generate(data,call=callDify){
+ return runEditor(verifyInput(data),call,'Dify 工作流')
+}
+const files=new Set(['index.html','style.css','poster.js','app.js','core.js','vendor/plex.woff2','vendor/icons.js','vendor/fflate.js'])
+async function handle(req,res){
+ const json=(code,v)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(v))}
+ res.setHeader('Cache-Control','no-store')
+ res.setHeader('X-Content-Type-Options','nosniff')
+ res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'")
+ if(!['127.0.0.1:'+port,'localhost:'+port].includes(req.headers.host)||req.headers.origin&&req.headers.origin!=='http://'+req.headers.host)return json(403,{error:'仅限本机访问'})
+ try{
+  const name=req.url==='/'?'index.html':req.url.slice(1)
+  if(req.method==='GET'&&files.has(name)){
+   const type={html:'text/html',js:'text/javascript',css:'text/css',woff2:'font/woff2'}[name.split('.').pop()]
+   res.writeHead(200,{'Content-Type':type});return res.end(fs.readFileSync(path.join(__dirname,'web',name)))
+  }
+  if(req.method==='GET'&&name==='api/config')return json(200,{studio:true,dify:!!process.env.DIFY_API_KEY})
+  if(req.method==='GET'&&name==='api/feed')return json(200,parseFeed(await readPublic(base)))
+  if(req.method==='POST'&&req.headers['content-type']==='application/json'){
+   let bytes=0,chunks=[]
+   for await(const c of req){bytes+=c.length;if(bytes>32000)throw Error('请求过长');chunks.push(c)}
+   const data=JSON.parse(Buffer.concat(chunks).toString())
+   if(name==='api/story'&&typeof data.path==='string'&&storyPath.test(data.path)){
+    const url=new URL(data.path,base).href
+    return json(200,{url,facts:article(await readPublic(url))})
+   }
+   if(name==='api/generate')return json(200,await generate(data))
+  }
+  json(404,{error:'未找到该资源'})
+ }catch(e){json(400,{error:e instanceof SyntaxError?'格式不正确':e.message})}
+}
+if(require.main===module)http.createServer(handle).listen(port,'127.0.0.1',()=>console.log('财笺 Studio http://127.0.0.1:'+port))
+module.exports={generate,parseFeed,article}
