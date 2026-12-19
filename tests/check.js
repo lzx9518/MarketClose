@@ -35,26 +35,24 @@ test('回放使用同一套校验逻辑',async()=>{
  assert.match(d.trace.join(' '),/退回修订/)
  assert.deepEqual(validate(d),[])
 })
-test('Gemini 直接接收场景提示词，忽略思考段落并解析 JSON',async()=>{
- const {callGemini,textModel}=require('../editor')
- const key=process.env.GEMINI_API_KEY
+test('DeepSeek 只读取 JSON 消息，不泄露错误响应',async()=>{
+ const {callDeepSeek,textModel}=require('../editor')
+ const key=process.env.DEEPSEEK_API_KEY
  try{
-  process.env.GEMINI_API_KEY='test-key'
-  const result=await generate(item,ctx=>callGemini(ctx,async(url,request)=>{
-   assert.match(url,/generativelanguage[.]googleapis[.]com.*:generateContent$/)
-   assert.equal(request.headers['x-goog-api-key'],'test-key')
+  process.env.DEEPSEEK_API_KEY='test-key'
+  const result=await generate(item,ctx=>callDeepSeek(ctx,async(url,request)=>{
+   assert.equal(url,'https://api.deepseek.com/chat/completions')
+   assert.equal(request.headers.Authorization,'Bearer test-key')
    const body=JSON.parse(request.body)
-   assert.equal(JSON.parse(body.contents[0].parts[0].text).item.facts,item.facts)
-   assert.match(body.systemInstruction.parts[0].text,/股票/)
-   assert.deepEqual(body.generationConfig.responseSchema.required,['action','title','body','reason'])
-   return Response.json({candidates:[{content:{parts:[{thought:true,text:'ignored'},{text:JSON.stringify({action:'draft',...draft(item),reason:''})}]}}]})
+   assert.equal(JSON.parse(body.messages[1].content).item.facts,item.facts)
+   assert.match(body.messages[0].content,/股票/)
+   assert.equal(body.response_format.type,'json_object')
+   return Response.json({choices:[{message:{content:JSON.stringify({action:'draft',...draft(item),reason:''})}}]})
   }))
-  assert.equal(result.engine,'Gemini · '+textModel)
-  await assert.rejects(()=>callGemini({item,observations:[]},async()=>new Response('private',{status:429})),/额度/)
-  await assert.rejects(()=>callGemini({item,observations:[]},async()=>Response.json({})),/没有返回文案/)
- }finally{
-  if(key===undefined)delete process.env.GEMINI_API_KEY;else process.env.GEMINI_API_KEY=key
- }
+  assert.equal(result.engine,'DeepSeek · '+textModel)
+  await assert.rejects(()=>callDeepSeek({item,observations:[]},async()=>new Response('private',{status:429})),/额度/)
+  await assert.rejects(()=>callDeepSeek({item,observations:[]},async()=>Response.json({})),/没有返回内容/)
+ }finally{if(key===undefined)delete process.env.DEEPSEEK_API_KEY;else process.env.DEEPSEEK_API_KEY=key}
 })
 test('只识别系统已开启的回环代理',()=>{
  const {localProxy}=require('../network')
@@ -89,23 +87,55 @@ test('人工录入需确认，拒绝重复代码、错配和未知代码',()=>{
 test('拒绝缺页理财图和没有日期的日历',()=>{
  for(const k of [4,6])assert.ok(checkBrief({...fromBrief(k),facts:'一行信息'}).length)
 })
-test('Gemini 只发送选定页，不传文档图片（模拟接口）',async()=>{
- const {generateImage}=require('../gemini.js')
- const key=process.env.GEMINI_API_KEY
- try{
-  process.env.GEMINI_API_KEY='test-key'
-  const r=await generateImage(imagePrompt(fromBrief(4),1),async(url,opt)=>{
-   const b=JSON.parse(opt.body)
-   assert.equal(b.response_format.aspect_ratio,'9:16')
-   assert.equal(b.response_format.image_size,'4K')
-   assert.doesNotMatch(b.input,/定义｜/)
-   assert.match(b.input,/原理｜/)
-   return Response.json({steps:[{content:[{type:'image',mime_type:'image/png',data:'dGVzdA=='}]}]})
-  })
-  assert.equal(r.type,'image/png')
- }finally{if(key===undefined)delete process.env.GEMINI_API_KEY;else process.env.GEMINI_API_KEY=key}
+test('OpenAI 生图只发送选定页，输出竖版 4K，模拟接口',async()=>{
+ const {generateImage}=require('../openai-image')
+ const r=await generateImage(imagePrompt(fromBrief(4),1),async(url,opt)=>{
+  assert.equal(url,'https://api.openai.com/v1/images/generations')
+  const b=JSON.parse(opt.body)
+  assert.equal(b.size,'2160x3840')
+  assert.equal(b.n,1)
+  assert.doesNotMatch(b.prompt,/定义｜/)
+  assert.match(b.prompt,/原理｜/)
+  return Response.json({data:[{b64_json:'iVBORw0KGgo='}]})
+ },'fake')
+ assert.equal(r.type,'image/png')
 })
-
+test('429 根据细分原因提示，不重试，不回显原始消息',async()=>{
+ const {generateImage,explain429}=require('../openai-image')
+ assert.match(explain429('credit_balance_exhausted'),/余额/)
+ assert.match(explain429('project_spend_limit_exceeded'),/项目/)
+ assert.match(explain429('rate_limit_exceeded'),/速率/)
+ let calls=0
+ await assert.rejects(generateImage('测试',async()=>{
+  calls++
+  return Response.json({error:{code:'insufficient_quota',message:'private'}},{status:429})
+ },'fake'),e=>/额度|配额/.test(e.message)&&!e.message.includes('private'))
+ assert.equal(calls,1)
+})
+const {assemble,symbol,concepts,parseQuotes}=require('../stocks')
+test('概念去重和股票市场代码校验',()=>{
+ assert.equal(concepts('<a href="https://q.10jqka.com.cn/gn/detail/code/301079/">光伏概念</a>'.repeat(2)).length,1)
+ assert.equal(symbol('SZ000001'),'sz000001')
+ assert.equal(symbol('HK00700'),'rt_hk00700')
+ for(const code of ['SH000001','SZ399001','SH510050','HK00000','US12345','SH600000&foo'])assert.equal(symbol(code),undefined)
+ const hk='var hq_str_rt_hk00700="'+['TEST','示例',1,1,1,1,4,...Array(10).fill(1),'2026/01/04'].join(',')+'";'
+ assert.equal(parseQuotes(hk).get('HK00700').name,'示例')
+})
+test('排除过期、名称错配、重复与无行情候选，三类图共用核对流程',()=>{
+ const date='2026-01-04',rows=['甲公司','乙公司','丙公司','错名','旧记录','无数据'].map((name,i)=>({name,group:['上游','中游','下游'][i]||'中游',code:'SH60000'+i,tag:'组件'}))
+ const table=new Map(rows.slice(0,5).map(r=>[r.code,{name:r.name,date}]))
+ table.set('SH000001',{date})
+ table.get(rows[3].code).name='别的公司'
+ table.get(rows[4].code).date='2025-09-01'
+ for(const k of [0,1,2]){
+  const data=assemble('光伏',k,{definition:'概念定义',items:[...rows,rows[1]]},table,null,date)
+  assert.equal(data.evidence.items.length,3)
+  assert.doesNotMatch(data.facts,/错名|旧记录|无数据/)
+  assert.equal(data.facts.split('乙公司').length,2)
+  if(k===2)assert.ok(data.facts.startsWith('概念定义'))
+ }
+ assert.throws(()=>assemble('光伏',0,{items:rows.slice(1)},table,null,date),/上游/)
+})
 const sina=require('../sina')
 const {sourceBrief}=require('../web/recipes')
 test('新浪榜单去重，移除分享参数，拒绝非新浪地址',()=>{

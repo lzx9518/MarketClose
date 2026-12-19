@@ -2,6 +2,7 @@ let scanReady=false,rankItems=[],rankScene=2,marketSeq=0
 function assetsMenu(){
  if(!online)return '<p>在线采集请打开<a target="_blank" rel="noopener" href="http://127.0.0.1:4387/#sina">本机工作台</a>。</p>'
  return `<div class="acquire">
+ ${btn('stocks','Layers','<span>股票信息可视化<small>只填行业名，生成产业图谱、硬件拆分或概念介绍</small></span>'+icon('ChevronRight'),'pickup')}
  ${btn('sina:2','Newspaper','<span>新浪财经新闻榜<small>自动带入原文要点，可写新闻或播客</small></span>'+icon('ChevronRight'),'pickup')}
  ${btn('scan:3','CalendarDays','<span>识别 App 截图<small>财经事件、芝麻 AI、同花顺热门板块</small></span>'+icon('ChevronRight'),'pickup')}
  ${btn('market','ChartNoAxesCombined','<span>三大指数收盘速览<small>新浪财经日线 · 自动取数或选择交易日</small></span>'+icon('ChevronRight'),'pickup')}
@@ -67,7 +68,7 @@ function marketPanel(date=''){
  show('三大指数收盘速览',`<div class="tradeDate"><div><label for="quoteDay">交易日</label><input type="date" id="quoteDay" value="${esc(date)}"></div>${btn('market', 'RefreshCw','最近收盘','outline')}</div>
  <p>来源为新浪财经日线。涨跌幅按相邻交易日收盘价计算，保留两位小数。</p>
  <div id="quoteRows" aria-live="polite"></div>${msg}
- ${footer('makeMarket',remote?'确认并用 Gemini 生成':'确认生成图文','Sparkles')}`)
+ ${footer('makeMarket',remote?'确认并用 DeepSeek 生成':'确认生成图文','Sparkles')}`)
  $('quoteDay').onchange=e=>fetchMarket(e.target.value)
  return fetchMarket(date)
 }
@@ -79,7 +80,7 @@ async function fetchMarket(date){
   if(seq!==marketSeq||!root.isConnected)return
   pending=data;$('quoteDay').value=data.date
   root.innerHTML='<div class="ticker"><small>指数</small><small>收盘点位</small><small>涨跌幅</small></div>'+data.quotes.map(q=>'<div class="ticker"><span>'+esc(q.name)+'</span><b>'+esc(q.close)+'</b><b>'+esc(q.change)+'</b></div>').join('')+
-   '<p>对比交易日 '+esc(data.quotes[0].previous)+'。'+(remote?'确认后将行情发送给 Gemini 撰写文案，可能消耗 API 额度。':'使用本地模板，不调用模型。')+'</p>'
+   '<p>对比交易日 '+esc(data.quotes[0].previous)+'。'+(remote?'确认后将行情发送给 DeepSeek 撰写文案，可能消耗 API 额度。':'使用本地模板，不调用模型。')+'</p>'
   go.disabled=false
  }catch(e){
   if(seq!==marketSeq||!root.isConnected)return

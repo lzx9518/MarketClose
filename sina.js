@@ -9,8 +9,8 @@ function chinaDate(d){
  return d
 }
 const clean=html=>html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,'').replace(/<[^>]+>/g,'').replace(/&nbsp;|&#160;|\s+/g,' ').replaceAll('&amp;','&').replaceAll('&quot;','"').trim()
-function read(url){
- return new Promise((resolve,reject)=>execFile('/usr/bin/curl',['-q','-fsS','--max-time','12','--max-filesize','3500000',url],{maxBuffer:3500000,timeout:14000,env:{LANG:'en_US.UTF-8'},encoding:'buffer'},(e,v)=>{
+function read(url,referer,seconds=12){
+ return new Promise((resolve,reject)=>execFile('/usr/bin/curl',['-q','-fsS',...(referer?['--referer',referer]:[]),'--max-time',String(seconds),'--max-filesize','3500000',url],{maxBuffer:3500000,timeout:14000,env:{LANG:'en_US.UTF-8'},encoding:'buffer'},(e,v)=>{
   if(e)return reject(Error('暂时无法读取新浪财经，请重试或选择 App 截图。'))
   try{resolve(new TextDecoder('utf-8',{fatal:true}).decode(v))}catch{resolve(new TextDecoder('gb18030').decode(v))}
  }))
@@ -123,4 +123,4 @@ function scan(bytes,scene){
   child.stdin.on('error',()=>{});child.stdin.end(bytes)
  })
 }
-module.exports={available,scan,news,story,market,rank,link,parseStory,prepareScan}
+module.exports={read,dayOf,available,scan,news,story,market,rank,link,parseStory,prepareScan}

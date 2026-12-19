@@ -60,7 +60,7 @@ function paint(c,s){
  c.setAttribute('aria-label',s.title+' · '+items.join('，'))
 }
 
-// Local editorial layout is deterministic. Detailed materials are passed to Gemini only on request.
+// Local editorial layout is deterministic. Detailed materials are passed to OpenAI only on request.
 function paintVertical(canvas,d,page=0,scale=1){
  const {k,look}=d.visual
  const palettes=[
@@ -72,6 +72,7 @@ function paintVertical(canvas,d,page=0,scale=1){
  const [bg,ink,accent,panel,muted]=palettes[[0,1,2,3,4,0,1,2,3,4,4,3,2,0,1][looks.indexOf(look)]??1]
  canvas.width=1080*scale;canvas.height=1920*scale
  const g=canvas.getContext('2d');g.scale(scale,scale)
+ if(k===0&&look==='黑金科技感')return chainPoster(g,d,parseList(d).items)
  function box(x,y,w,h,color,r=0){g.fillStyle=color;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
  function print(t,x,y,size,color=ink,weight=500,max=946,align='left'){
   g.fillStyle=color;g.font=weight+' '+size+'px "IBM Plex Sans","PingFang SC",sans-serif';g.textAlign=align;g.fillText(t,x,y,max)
@@ -200,4 +201,60 @@ function paintVertical(canvas,d,page=0,scale=1){
  print(d.sample?'示例':d.date,1014,1819,31,muted,400,253,'right')
  print(disclaimer,66,1880,33,ink,500)
  canvas.setAttribute('aria-label',d.title+' '+(page+1)+' / '+count)
+}
+
+// Editorial layout for the dark supply-chain theme. All lettering is rendered from checked fields.
+function chainPoster(g,d,items){
+ const gold='#f2c781',paper='#faf3e6',muted='#abb3bf'
+ const gradient=(x,y,u,v,colors)=>{const a=g.createLinearGradient(x,y,u,v);colors.forEach((c,i)=>a.addColorStop(i/(colors.length-1),c));return a}
+ const rect=(x,y,w,h,fill,r=0,edge=null)=>{g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=fill;g.fill();if(edge){g.strokeStyle=edge;g.lineWidth=1.5;g.stroke()}}
+ const stroke=(x,y,u,v,color,width=1.5)=>{g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.lineWidth=width;g.strokeStyle=color;g.stroke()}
+ const text=(t,x,y,size,fill=paper,weight=500,width=980)=>{g.fillStyle=fill;g.font=weight+' '+size+'px "IBM Plex Sans","PingFang SC",sans-serif';g.fillText(t,x,y,width)}
+ const sun=/光伏|太阳能/.test(d.title)
+ rect(0,0,1080,1920,gradient(0,0,420,1920,['#19212b','#0e141e','#111922']))
+ const light=g.createRadialGradient(899,155,0,899,155,383)
+ light.addColorStop(0,'#b37c3b88');light.addColorStop(1,'#131c2500');rect(0,0,1080,640,light)
+ for(let i=0;i<3;i++){g.save();g.translate(65+i*18,62-i*4);g.transform(1,-.42,0,1,0,0);rect(0,0,12,34-i*3,gold);g.restore()}
+ text('财笺　/　产业观察',137,86,31,gold,600)
+ text(d.sample?'模拟数据 · 仅供演示':d.date.replaceAll('-','.'),785,86,32,paper,500,255)
+ stroke(62,122,1018,122,'#ffffff38')
+ const large=d.title.length>11
+ if(large){const mid=Math.ceil(d.title.length/2);text(d.title.slice(0,mid),58,222,78,paper,700,637);text(d.title.slice(mid),58,312,78,paper,700,637)}
+ else text(d.title,58,263,91,paper,700,672)
+ text('上游   /   中游   /   下游',65,large?371:339,34,gold,500)
+ g.save();g.translate(874,254)
+ if(sun){
+  for(let i=0;i<32;i++){const a=i*Math.PI/16;stroke(25+Math.cos(a)*49,-42+Math.sin(a)*49,25+Math.cos(a)*68,-42+Math.sin(a)*68,'#ffe0aaa6',2)}
+  g.beginPath();g.arc(25,-42,39,0,2*Math.PI);g.fillStyle=gradient(5,-80,38,-13,['#fff6d5','#f8b44f']);g.fill()
+  for(const dx of [-70,40]){stroke(dx,42,dx,101,gold,7);stroke(dx-20,102,dx+22,102,gold,6)}
+  g.transform(1,.174,-.5,.74,-79,-49)
+  rect(0,8,212,136,'#a27749',5)
+  rect(0,0,212,136,gradient(0,0,210,136,['#5f7082','#1e3348','#111929']),4,gold)
+  for(let j=0;j<=6;j++)stroke(j*35.3,0,j*35.3,136,'#ffdda7',1.8)
+  for(let j=0;j<=4;j++)stroke(0,j*34,212,j*34,'#ffdda7',1.8)
+ }else{
+  g.transform(1,.43,-1,.43,0,0)
+  for(let i=2;i>=0;i--)rect(-67+i*46,-67+i*46,134,134,gradient(-70,-70,90,90,['#d9b16e','#725335','#17232f']),10,gold)
+ }
+ g.restore()
+ const names=['上游','中游','下游']
+ names.forEach((group,i)=>{
+  const y=420+447*i,rows=items.filter(r=>r.group===group)
+  rect(54,y,972,416,gradient(54,y,968,y+320,['#252f3d','#18212d']),26,'#49505a')
+  text('0'+(i+1),90,y+77,38,gold,600);stroke(165,y+41,165,y+78,'#9a815b',2)
+  text(group,194,y+80,49,gold,650)
+  const roles=[...new Set(rows.map(r=>r.tag).filter(Boolean))].join(' · ')
+  g.textAlign='right';text(roles,986,y+76,29,'#cfb994',400,630);g.textAlign='left'
+  stroke(90,y+111,988,y+111,'#ffffff2f')
+  rows.forEach((r,j)=>{
+   const x=91+j%2*469,v=y+185+139*Math.floor(j/2)
+   if(j===1)stroke(535,y+141,535,y+383,'#ffffff22')
+   text(r.name,x,v,46,paper,600,401)
+   text(r.code,x,v+50,31,muted,500,163)
+   if(r.tag){const width=Math.min(230,28+r.tag.length*27);rect(x+177,v+16,width,45,'#f4ca8414',8);text(r.tag,x+190,v+49,27,gold,500,width-26)}
+  })
+ })
+ text(d.source+'  ·  业务分类仅供参考',64,1807,26,muted,400,944)
+ stroke(62,1830,1018,1830,'#ffffff29')
+ text(disclaimer,64,1883,31,paper,400)
 }

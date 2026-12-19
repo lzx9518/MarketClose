@@ -59,3 +59,8 @@ dialog{border:0;max-height:90dvh;border-radius:16px;width:min(564px,94vw);paddin
 
 .makeOptions{flex-wrap:wrap}#scanCheck img{display:block;width:100%;margin-top:10px}#scanCheck details{padding-top:0}
 @media(max-width:510px){.makeOptions button{width:100%}.importLine input{min-width:0}.tradeDate>div{min-width:0}}
+.sectorPanel{width:min(610px,96vw)}.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.modes button{border-color:var(--line);display:block;text-align:left;padding:13px 11px}.modes small{display:block;margin-top:5px}.modes .on{background:#edf7f5;border-color:var(--teal);color:var(--teal)}.suggest{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}.suggest button{color:var(--teal);background:var(--soft);border-radius:6px;padding:0 10px}.stockFoot{flex-wrap:wrap}.stockFoot .primary{margin-left:auto}.evidence{font-size:13px}.evidence a{display:inline-block;margin:2px 10px 2px 0}.evidence summary{color:var(--teal)}.fields .confirm{justify-content:start}.recipeFoot .primary{white-space:nowrap}
+@media(max-width:570px){.modes button{padding:9px 4px;text-align:center}.modes small{display:none}.sectorPanel{padding:0 15px 15px}.stockFoot .primary{width:100%}.recipeFoot{flex-wrap:wrap}.recipeFoot small{max-width:100%}}
+
+.compareDialog{width:min(880px,96vw)}.comparison{display:grid;grid-template-columns:1fr 1fr;gap:22px}.comparison h3{margin:0 0 8px}.comparison img,.comparison canvas{display:block;width:100%;border-radius:8px}.comparison img{cursor:zoom-in}.compareDialog .makeOptions{align-items:center}
+@media(max-width:540px){.comparison{grid-template-columns:1fr}}

@@ -23,6 +23,7 @@ const nav=()=>`<div class="nav">
  <div class="menu">
  ${btn('home','PanelsTopLeft','创作工作台','active')}
  ${btn('artwork','Image','生图工作流')}
+ ${online?btn('stocks','Layers','股票信息图'):''}
  ${btn('topics','Radar','选题库')}
  ${online?btn('sina:2','Newspaper','新浪财经榜'):''}
  ${btn('drafts','FolderOpen','稿件箱')}
@@ -38,7 +39,7 @@ function render(){
  app.innerHTML=`<aside>${nav()}</aside>
  <div class="right">
  <header><div>${btn('menu','Menu','','mobile','打开菜单')}<span class="desk">个人空间</span><span class="mobile">财笺 Studio</span>${icon('ChevronRight',14)}<strong>创作工作台</strong></div>
- <div>${icon('CloudCheck',16)}<span id="saved"></span><i></i>${btn('config','Database',remote?'Gemini 文案':'本地模式','flat')}</div></header>
+ <div>${icon('CloudCheck',16)}<span id="saved"></span><i></i>${btn('config','Database',remote?'DeepSeek 文案':'本地模式','flat')}</div></header>
  <main><div class="top"><h1>财经图文工作台</h1><div class="actions">${btn('topics','Plus','新建任务','outline')}${btn('review','Download','审核并导出','primary')}</div></div>
  <div id="steps"></div>
  <div class="columns">
@@ -94,13 +95,13 @@ function source(o,editing=false){
  <label for="source">来源 ${o.sample?'<em>模拟数据</em>':''}</label><input id="source" maxlength="80" value="${esc(o.source)}" placeholder="例如公告名称或原文链接">
  <label for="facts">事实清单<small>每行一项，前三项用于海报摘要</small></label>
  <textarea id="facts" maxlength="2500" placeholder="选取资讯或识别截图后会自动填入，也可手动输入。">${esc(o.facts)}</textarea>
- <p>${remote?'确认后将以上素材发送给 Gemini 撰写文案，可能消耗 API 额度。':'本地模板生成文案，海报按清单排版。'}${editing?'原稿保留在稿件箱。':''}</p>
- ${msg}<footer class="makeOptions">${o.scan||o.url?.includes('finance.sina.')?btn('toArt','Layers','直接排版 · 本地','outline'):''}${btn('generate','Sparkles',remote?'确认并用 Gemini 生成':editing?'确认并另存新稿':'确认素材并生成','primary')}</footer>`)
+ <p>${remote?'确认后将以上素材发送给 DeepSeek 撰写文案，可能消耗 API 额度。':'本地模板生成文案，海报按清单排版。'}${editing?'原稿保留在稿件箱。':''}</p>
+ ${msg}<footer class="makeOptions">${o.scan||o.url?.includes('finance.sina.')?btn('toArt','Layers','直接排版 · 本地','outline'):''}${btn('generate','Sparkles',remote?'确认并用 DeepSeek 生成':editing?'确认并另存新稿':'确认素材并生成','primary')}</footer>`)
 }
 function review(){
  const errors=validate(s)
  show('审核并导出',`<div class="review"><canvas id="mini"></canvas><div><h3>${esc(s.title)}</h3><p>${esc(s.source)} · ${s.date}${s.sample?' · 模拟数据':''}</p><div class="read">${esc(s.body)}</div></div></div>
- <h3>原始素材</h3>${originDetails(s)}<div class="read">${esc(s.originalFacts||s.facts)}</div>
+ <h3>原始素材</h3>${originDetails(s)}${evidenceView(s)}<div class="read">${esc(s.originalFacts||s.facts)}</div>
  ${errors.length?'<p class="error">'+errors.map(esc).join('<br>')+'</p>'+footer('close','返回修改','PencilLine'):`<p>规则检查通过。请人工核对名称、数字对应关系、时间及海报摘要。${s.sample?'演示内容不可作为真实资讯发布。':''}</p>
  <label class="confirm"><input id="ok" type="checkbox" ${s.approved?'checked':''}>我已核对全部图片、正文与来源，确认${s.sample?'仅作演示':'导出'}</label>
  ${msg}${footer('export','导出图文包 ZIP','Download')}`}`)
@@ -132,7 +133,7 @@ async function exportDoc(){
 }
 function flow(index){
  const rows=[
- ['选题确认',scenes[s.scene]+' · '+s.topic,s.sample?'内置演示素材':s.scan?'App 截图 · 本机文字识别':s.quotes?'新浪财经 · 三项指数日线':s.url?s.source+'\n'+s.url:'人工录入'],
+ ['选题确认',scenes[s.scene]+' · '+s.topic,s.sample?'内置演示素材':s.evidence?'DeepSeek 分类 · 新浪财经行情核对':s.scan?'App 截图 · 本机文字识别':s.quotes?'新浪财经 · 三项指数日线':s.url?s.source+'\n'+s.url:'人工录入'],
  ['素材整理',s.source+' · '+s.date,lines(s).length+' 条素材\n'+s.facts],
  ['文案生成',s.engine+' · '+scenes[s.scene],(s.trace||[]).join('\n')+'\n当前稿件 · '+s.title+'\n'+s.body],
  s.visual?['配图制作',briefs[s.visual.k][0]+' · '+nPage(s),pathsToArt[s.scene]+'\n'+Array.from({length:pageCount(s)},(_,i)=>(s.art?.[i]?.provider||'本地排版')+' · '+imagePrompt(s,i)).join('\n')]:['海报排版',themes[s.theme][0]+' · 1080 × 1440 px','Canvas 按当前标题及原始清单排版。长文只展示摘要，完整稿件随包导出。'],
@@ -140,14 +141,14 @@ function flow(index){
  show('工作流记录',`<p>${esc(s.topic)} · ${s.sample?'演示稿':'当前稿件'}</p>`+rows.map(([k,v,detail],i)=>`<details ${i===index?'open':''}><summary><strong>${k}</strong><small>${esc(v)}</small></summary><div class="read">${esc(detail.trim())}</div></details>`).join('')+footer('review','进入终审','ClipboardCheck'))
 }
 function config(){
- const status=textModel?'文案模型已配置。生成时仅发送选题、来源、日期、素材和必要的修订记录，可能产生费用。':online?'在项目 .env 内填写 GEMINI_API_KEY 后重启服务。':'当前打开的是离线文件。<a href="http://127.0.0.1:4387/" target="_blank" rel="noopener">打开本机工作台</a> 使用已配置的模型。'
- show('生成设置',`<label for="mode">文案引擎</label><select id="mode"><option value="local">本地模板 · 离线可用</option><option value="remote" ${textModel?'':'disabled'} ${remote?'selected':''}>Gemini · ${esc(textModel||'未连接')}</option></select>
- <p>${status}</p><p>本地模板不调用模型。Gemini 初稿会先通过数字和用语检查，必要时退回修订一次，再由你终审。</p>
- <h3>生图引擎</h3><p>${esc(imageModel||'Gemini 未连接')}。默认本地排版，只有在「配图制作」里手动点击生成才会发送本页提示词。</p>${footer('set','应用设置','Check')}`)
+ const status=textModel?'文案模型已配置。生成时仅发送选题、来源、日期、素材和必要的修订记录，可能产生费用。':online?'在项目 .env 内填写 DEEPSEEK_API_KEY 后重启服务。':'当前打开的是离线文件。<a href="http://127.0.0.1:4387/" target="_blank" rel="noopener">打开本机工作台</a> 使用已配置的模型。'
+ show('生成设置',`<label for="mode">文案引擎</label><select id="mode"><option value="local">本地模板 · 离线可用</option><option value="remote" ${textModel?'':'disabled'} ${remote?'selected':''}>DeepSeek · ${esc(textModel||'未连接')}</option></select>
+ <p>${status}</p><p>本地模板不调用模型。DeepSeek 初稿会先通过数字和用语检查，必要时退回修订一次，再由你终审。</p>
+ <h3>生图引擎</h3><p>${esc(imageModel||'未配置 OPENAI_API_KEY')}。股票图由 DeepSeek 整理名单并在本地排版。只有在「配图制作」里确认调用 OpenAI 时才会发送本页提示词。</p>${footer('set','应用设置','Check')}`)
 }
 function chooseEngine(enabled){
  remote=!!textModel&&enabled
- try{localStorage.setItem('caijian-engine',remote?'gemini':'local')}catch{}
+ try{localStorage.setItem('caijian-engine',remote?'deepseek':'local')}catch{}
 }
 async function api(uri,body){
  const r=await fetch('/api/'+uri,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
@@ -169,8 +170,15 @@ let feed=[]
 async function act(cmd,b){
  const [k,arg]=cmd.split(':')
  switch(k){
- case 'artwork':openBrief();break
- case 'scene':if(+arg!==brief.scene)openBrief(fromBrief(+arg?3+(+arg):0),tab);break
+ case 'solar':await solarPreview();break
+ case 'stocks':stockStart(+(arg||0),arg&&brief?.evidence?.topic||'');break
+ case 'stockMode':stockStart(+arg,$('sector').value);break
+ case 'sector':$('sector').value=sectorExamples[+$('sector').dataset.k][+arg];$('sector').focus();break
+ case 'stockExample':openBrief(fromBrief(+$('sector').dataset.k));break
+ case 'stockManual':openBrief({...fromBrief(3),sample:false,facts:'',body:'',title:'',topic:'',source:''});break
+ case 'buildStock':await planStock();break
+ case 'artwork':if(online&&!s.visual&&s.scene===0&&!s.scan)stockStart();else openBrief();break
+ case 'scene':if(+arg===0&&online){stockStart();break}if(+arg!==brief.scene)openBrief(fromBrief(+arg?3+(+arg):0),tab);break
  case 'own':{
   const k=brief.visual.k
   openBrief({...s,body:s.facts,scene:sceneFor(k),visual:{...brief.visual,verified:false}},tab);break}
@@ -182,7 +190,7 @@ async function act(cmd,b){
  case 'copyImagePrompt':await copyPrompt(b);break
  case 'slide':artPage=+arg;render();break
  case 'media':if(validate(s).length){toast('请先修正稿件错误');break}managePage();break
- case 'gemini':await requestGemini();break
+ case 'openai':await requestOpenAI();break
  case 'restore':delete s.art[artPage];edit();modal.close();render();break
  case 'menu':show('个人空间',nav(),'drawer');break
  case 'home':case 'close':modal.close();break
@@ -211,7 +219,7 @@ async function act(cmd,b){
  if(pending.quotes&&o.source===pending.source&&o.date===pending.date&&o.facts===pending.facts&&o.scene===0)o.quotes=pending.quotes
  if(k==='toArt'){openBrief(sourceBrief({...o,title:o.topic}));break}
  await run(o);break}
- case 'regen':show('重新生成文案','<p>将用原始素材和'+(remote?' Gemini 模型（将发送原始素材，可能产生费用）':'另一版本地模板')+'另建一份稿件，当前版本会保留。</p>'+msg+footer('again','生成新版本','Sparkles'));break
+ case 'regen':show('重新生成文案','<p>将用原始素材和'+(remote?' DeepSeek 模型（将发送原始素材，可能产生费用）':'另一版本地模板')+'另建一份稿件，当前版本会保留。</p>'+msg+footer('again','生成新版本','Sparkles'));break
  case 'again':await run(s,true);break
  case 'feed':{
  if(!online)throw Error('联网采集需要本地服务，请双击项目中的「启动工作台.command」。')
@@ -219,7 +227,7 @@ async function act(cmd,b){
  $('feed').innerHTML='<p>国家统计局 · 按发布日期排序</p>'+feed.map((o,i)=>btn('story:'+i,'Newspaper','<span>'+esc(o.topic)+'</span><small>'+o.date+'</small>','item')).join('');break}
  case 'story':{const o=feed[+arg];source({...o,...await api('story',{path:o.path})});break}
  case 'config':config();break
- case 'set':chooseEngine($('mode').value==='remote');modal.close();render();toast(remote?'已切换到 Gemini':'已切换到本地模板');break
+ case 'set':chooseEngine($('mode').value==='remote');modal.close();render();toast(remote?'已切换到 DeepSeek':'已切换到本地模板');break
  case 'theme':if(s.theme!==+arg){s.theme=+arg;edit();render()}break
  case 'drafts':show('稿件箱',list(true));break
  case 'open':artPage=0;s=docs.find(x=>x.id===arg);modal.close();render();break
@@ -232,7 +240,7 @@ async function act(cmd,b){
  case 'review':review();break
  case 'export':await exportDoc();break
  case 'check':show('内容检查','<p>只检查数字是否出现于素材、部分涨跌幅对应关系、常见乱码和高风险用语。请人工复核语义和来源。</p><div class="read">'+esc(s.facts)+'</div><p class="'+(validate(s).length?'error':'')+'">'+esc(validate(s).join('，')||'规则检查通过，未发现上述问题。')+'</p>'+btn('source','Layers','查看或更新素材','outline')+footer('close','返回编辑','PencilLine'));break
- case 'guide':show('使用指南','<h3>从新浪财经取材</h3><p>在新建任务里选新浪财经新闻榜，点击标题后核对原文摘录。也可识别新闻、财经事件或芝麻 AI 截图。网页榜不等同于 App 榜单。三大指数支持按交易日取数。</p><h3>生图工作流</h3><p>选择配图类型，录入名单或调用当前稿，检查提示词。保存排版稿后可逐页导入成图或调用 Gemini，终审后打包下载。</p><h3>从一份收盘稿开始</h3><p>打开「新建任务」，选择示例、采集公开选题或录入资料。核对来源和数据，再确认生成。</p><h3>试一次错误拦截</h3><p>在收盘示例正文中将 +1.28% 改成 +9.99%，观察内容检查和终审如何拦截。也可在新建任务里选择「Agent 纠错回放」。恢复数字，再点「审核并导出」。</p><h3>检查运行过程</h3><p>在工作流中展开每一步查看实际输入与输出。稿件仅保存在当前浏览器，导出后不会自动发帖。</p>'+footer('topics','新建任务','Plus'));break
+ case 'guide':show('使用指南','<h3>从新浪财经取材</h3><p>在新建任务里选新浪财经新闻榜，点击标题后核对原文摘录。也可识别新闻、财经事件或芝麻 AI 截图。网页榜不等同于 App 榜单。三大指数支持按交易日取数。</p><h3>生图工作流</h3><p>选择股票信息图，输入行业生成名单，复核后保存排版稿。可逐页导入成图或调用 OpenAI，终审后打包下载。</p><h3>从一份收盘稿开始</h3><p>打开「新建任务」，选择示例、采集公开选题或录入资料。核对来源和数据，再确认生成。</p><h3>试一次错误拦截</h3><p>在收盘示例正文中将 +1.28% 改成 +9.99%，观察内容检查和终审如何拦截。也可在新建任务里选择「Agent 纠错回放」。恢复数字，再点「审核并导出」。</p><h3>检查运行过程</h3><p>在工作流中展开每一步查看实际输入与输出。稿件仅保存在当前浏览器，导出后不会自动发帖。</p>'+footer('topics','新建任务','Plus'));break
  }
 }
 function edit(){s.edited=true;s.approved=false;delete s.reviewedAt;save(true)}
@@ -240,7 +248,7 @@ document.addEventListener('input',e=>{if(['body','title'].includes(e.target.id))
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-act]')
  if(!b||b.disabled)return
- const busy=['newsItem','linkStory','makeMarket','generate','again','feed','story','export','gemini'].includes(b.dataset.act.split(':')[0])
+ const busy=['newsItem','linkStory','makeMarket','generate','again','feed','story','export','openai','buildStock'].includes(b.dataset.act.split(':')[0])
  const html=b.innerHTML
  if(busy){if($('error'))$('error').textContent='';b.disabled=true;b.textContent='处理中…';modal.inert=true}
  try{await act(b.dataset.act,b)}catch(err){
@@ -251,21 +259,24 @@ document.addEventListener('click',async e=>{
 modal.oncancel=e=>{if(modal.inert)e.preventDefault()}
 render();document.fonts.ready.then(()=>drawPage($('art'),s,artPage))
 function openSection(){
+ if(location.hash==='#solar'&&online)solarPreview()
+ if(location.hash==='#stocks')stockStart()
  if(location.hash==='#settings')config()
  if(online&&location.hash==='#sina')loadNews()
  if(online&&location.hash==='#market')marketPanel()
  if(online&&location.hash==='#scan')uploadScreen(3)
+ if(location.hash==='#artwork'&&online&&!s.visual&&!s.scene&&!s.scan)return stockStart()
  if(location.hash==='#artwork'||location.hash==='#references')openBrief(undefined,location.hash==='#references'?'refs':'local')
 }
 window.addEventListener('hashchange',openSection)
-if(location.protocol.startsWith('http'))api('config').then(x=>{online=!!x.studio;scanReady=!!x.ocr;textModel=x.textModel;hasRefs=!!x.refs;imageModel=x.imageModel
- if(online)document.querySelector('aside .menu').insertAdjacentHTML('beforeend',btn('sina:2','Newspaper','新浪财经榜'))
+if(location.protocol.startsWith('http'))api('config').then(x=>{online=!!x.studio;hasSolar=!!x.solar;scanReady=!!x.ocr;textModel=x.textModel;hasRefs=!!x.refs;imageModel=x.imageModel
+ if(online)document.querySelector('aside .menu').insertAdjacentHTML('beforeend',btn('stocks','Layers','股票信息图')+btn('sina:2','Newspaper','新浪财经榜'))
  let localOnly=false
  try{localOnly=localStorage.getItem('caijian-engine')==='local'}catch{}
  if(!modal.open&&textModel&&!localOnly){
   remote=true
   const control=document.querySelector('header [data-act="config"]')
-  control.innerHTML=icon('Database')+'Gemini 文案'
+  control.innerHTML=icon('Database')+'DeepSeek 文案'
  }
 }).catch(()=>{}).finally(openSection)
 else openSection()

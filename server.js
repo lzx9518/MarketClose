@@ -2,10 +2,12 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path')
 const {execFile}=require('node:child_process')
 const sina=require('./sina')
 const {runEditor}=require('./web/core.js')
-const {callGemini,textModel}=require('./editor')
+const {callDeepSeek,textModel}=require('./editor')
 const {configureNetwork}=require('./network')
-const {model,generateImage}=require('./gemini')
+const {model,configured,generateImage}=require('./openai-image')
+const {boards,buildStock}=require('./stocks')
 const refDir=path.join(__dirname,'.local-refs')
+const solarReady=()=>['solar.json','solar.png'].every(file=>fs.existsSync(path.join(refDir,file)))
 const port=Number(process.env.PORT||4387)
 const base='https://www.stats.gov.cn/sj/zxfb/'
 const storyPath=/^\.\/\d{6}\/t(\d{4})(\d{2})(\d{2})_\d+\.html$/
@@ -45,10 +47,10 @@ function verifyInput(data){
  }
  return item
 }
-async function generate(data,call=callGemini){
- return runEditor(verifyInput(data),call,'Gemini · '+textModel)
+async function generate(data,call=callDeepSeek){
+ return runEditor(verifyInput(data),call,'DeepSeek · '+textModel)
 }
-const files=new Set(['index.html','style.css','poster.js','recipes.js','artwork.js','materials.js','app.js','core.js','vendor/plex.woff2','vendor/icons.js','vendor/fflate.js'])
+const files=new Set(['index.html','style.css','poster.js','recipes.js','artwork.js','materials.js','stock-flow.js','app.js','core.js','vendor/plex.woff2','vendor/icons.js','vendor/fflate.js'])
 async function handle(req,res){
  const json=(code,v)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(v))}
  res.setHeader('Cache-Control','no-store')
@@ -61,13 +63,18 @@ async function handle(req,res){
    const type={html:'text/html',js:'text/javascript',css:'text/css',woff2:'font/woff2'}[name.split('.').pop()]
    res.writeHead(200,{'Content-Type':type});return res.end(fs.readFileSync(path.join(__dirname,'web',name)))
   }
-  if(req.method==='GET'&&name==='api/config')return json(200,{studio:true,ocr:sina.available(),textModel:process.env.GEMINI_API_KEY?.trim()?textModel:null,imageModel:process.env.GEMINI_API_KEY?.trim()?model:null,refs:fs.existsSync(path.join(refDir,'image1.png'))})
+  if(req.method==='GET'&&name==='api/config')return json(200,{studio:true,solar:solarReady(),ocr:sina.available(),textModel:process.env.DEEPSEEK_API_KEY?.trim()?textModel:null,imageModel:configured()?model:null,refs:fs.existsSync(path.join(refDir,'image1.png'))})
   if(req.method==='GET'&&/^api\/reference\/([1-9]|1[0-9]|2[0-8])$/.test(name)){
    const n=Number(name.split('/').pop()),file=path.join(refDir,'image'+n+(n===21?'.jpeg':'.png'))
    if(!fs.existsSync(file))return json(404,{error:'本机未加载图例'})
    res.writeHead(200,{'Content-Type':n===21?'image/jpeg':'image/png','Cross-Origin-Resource-Policy':'same-origin'})
    return fs.createReadStream(file).pipe(res)
   }
+  if(req.method==='GET'&&['api/solar.json','api/solar.png'].includes(name)&&solarReady()){
+   res.writeHead(200,{'Content-Type':name.endsWith('.png')?'image/png':'application/json; charset=utf-8','Cross-Origin-Resource-Policy':'same-origin'})
+   return fs.createReadStream(path.join(refDir,name.slice(4))).pipe(res)
+  }
+  if(req.method==='GET'&&name==='api/concepts')return json(200,{list:await boards()})
   if(req.method==='GET'&&name==='api/sina/news')return json(200,await sina.news())
   if(req.method==='POST'&&/^api\/scan\/[0-4]$/.test(name)&&['image/png','image/jpeg'].includes(req.headers['content-type'])){
    if(!req.headers.origin||req.headers.origin!=='http://'+req.headers.host)return json(403,{error:'请从本机工作台导入'})
@@ -86,6 +93,7 @@ async function handle(req,res){
     const url=new URL(data.path,base).href
     return json(200,{url,facts:article(await readPublic(url))})
    }
+   if(name==='api/stocks')return json(200,await buildStock(data))
    if(name==='api/image')return json(200,await generateImage(data.prompt))
    if(name==='api/generate')return json(200,await generate(data))
   }

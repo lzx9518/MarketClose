@@ -15,16 +15,17 @@ function drawEditor(){
  <div class="recipeGrid"><div class="fields">
  <div class="route">${pathsToArt[brief.scene]}</div>
  ${stock?'<label for="kind">股票图类型</label><select id="kind">'+options(briefs.slice(0,4).map(a=>a[0]),k)+'</select>':''}
- ${online?'<div class="sourceNote">'+([2,4].includes(brief.scene)?btn('sina:'+brief.scene,'Newspaper','从新浪财经新闻榜选取','flat'):'')+btn('scan:'+brief.scene,'Image','识别 App 截图','flat')+'</div>':''}
+ ${online?'<div class="sourceNote">'+(stock?btn('stocks:'+(k<3?k:0),'Layers','按行业生成名单','flat'):'')+([2,4].includes(brief.scene)?btn('sina:'+brief.scene,'Newspaper','从新浪财经新闻榜选取','flat'):'')+btn('scan:'+brief.scene,'Image','识别 App 截图','flat')+'</div>':''}
  <div class="starter">${btn('own',null,'用当前稿件','flat')}${btn('blank',null,'录入新素材','flat')}${btn('example',null,'载入示例','flat')}</div>
  <label for="vTitle">画面标题 ${brief.sample?'<em>演示素材</em>':'<small>自有素材</small>'}</label>
  <input id="vTitle" maxlength="36" value="${esc(brief.title)}">
  <div class="pair"><div><label for="vSource">资料来源</label><input id="vSource" maxlength="32" value="${esc(brief.source)}"></div><div><label for="vDate">资料日期</label><input id="vDate" type="date" value="${esc(brief.date)}"></div></div>
- <label for="vFacts">${stock?'人工名单':'配图素材'}<small>${stepsOf(k)}</small></label>
+ <label for="vFacts">${stock?'证券名单':'配图素材'}<small>${stepsOf(k)}</small></label>
  <textarea id="vFacts" spellcheck="false" maxlength="1800" placeholder="${esc(briefs[k][4])}">${esc(brief.facts)}</textarea>
  ${brief.originalFacts&&brief.originalFacts!==brief.facts?'<details><summary>已摘选适合版面的短句，展开核对完整素材</summary><div class="read">'+esc(brief.originalFacts)+'</div></details>':''}
+ ${evidenceView(brief)}
  ${stock?'<small>SH / SZ / BJ 加六位数字，HK 加五位数字。每行一家公司。</small>':''}
- ${stock&&!brief.sample?'<label class="confirm"><input type="checkbox" id="verified" '+(brief.visual.verified?'checked':'')+'>已人工核对简称、代码、所属板块及上市状态</label>':''}
+ ${stock&&!brief.sample?'<label class="confirm"><input type="checkbox" id="verified" '+(brief.visual.verified?'checked':'')+'>已核对简称、代码、业务归类和上市状态</label>':''}
  <div class="pair"><div><label for="look">视觉风格</label><select id="look">${options(looks,looks.indexOf(brief.visual.look))}</select></div>
  <div><label for="more">补充风格词</label><input id="more" maxlength="100" value="${esc(brief.visual.extra)}" placeholder="如弥散光、立体图标"></div></div>
  <div id="issues"></div>
@@ -32,7 +33,7 @@ function drawEditor(){
  <div class="tabs">${[['local','排版预览'],['prompt','提示词'],['refs','文档图例']].map(([key,name])=>btn('view:'+key,null,name,tab===key?'picked':'')).join('')}</div>
  <div id="output"></div>
  </div></div>
- <div class="recipeFoot"><small>保存为新稿，原稿保留。可在稿件中使用 Gemini 或导入成图。</small>${btn('commitArt','Layers','生成排版稿','primary')}</div>`,'recipes')
+ <div class="recipeFoot"><small>保存为新稿，原稿保留。可在稿件中点「配图制作」使用 OpenAI 或导入成图。</small>${btn('commitArt','Layers','生成排版稿','primary')}</div>`,'recipes')
  $('kind')?.addEventListener('change',e=>switchKind(+e.target.value))
  for(const id of ['vTitle','vSource','vDate','vFacts','verified','look','more'])$(id)?.addEventListener('input',e=>{
   if(['vSource','vFacts','vDate','vTitle'].includes(id)&&$('verified'))$('verified').checked=false
@@ -41,6 +42,7 @@ function drawEditor(){
  refreshProof()
 }
 function switchKind(k){
+ if(brief.evidence&&k<3)return stockStart(k,brief.evidence.topic)
  if(brief.sample&&brief.facts===briefs[brief.visual.k][4]&&brief.title===briefs[brief.visual.k][1])return openBrief(fromBrief(k),tab)
  brief.scene=sceneFor(k);brief.visual={...fromBrief(k).visual};previewPage=0;drawEditor()
 }
@@ -68,11 +70,11 @@ function refreshProof(){
   $('refFile').onchange=loadRefs
   return
  }
- if(errors.length){output.innerHTML='<p>请先修正左侧素材，再生成排版与提示词。</p>';return}
+ if(errors.length&&!(brief.evidence&&errors.length===1&&errors[0].includes('上市状态'))){output.innerHTML='<p>请先修正左侧素材，再生成排版与提示词。</p>';return}
  if(tab==='prompt'){
   output.innerHTML='<div class="promptBlock" id="promptText">'+esc(imagePrompt(brief,previewPage))+'</div>'+pager(previewPage,n)+btn('copyImagePrompt','Copy','复制本页提示词','outline')+(k===7?'<details><summary>豆包与剪映</summary><p>'+esc(audioBrief(brief))+'</p></details>':'')
  }else{
-  output.innerHTML='<canvas id="proofPic"></canvas>'+pager(previewPage,n)+'<small>9:16 本地排版 · 详细风格词用于 Gemini</small>'
+  output.innerHTML='<canvas id="proofPic"></canvas>'+pager(previewPage,n)+'<small>9:16 本地排版 · 详细风格词用于 OpenAI</small>'
   paintVertical($('proofPic'),brief,previewPage)
  }
 }
@@ -99,6 +101,7 @@ function commitBrief(){
  const {title,source,date,sample,visual,scene,facts}=brief
  const d=create({topic:title,source,date,sample,visual,scene,facts})
  d.body=facts;d.engine='人工素材 · 本地排版'
+ if(brief.evidence){d.evidence=brief.evidence;d.originalFacts=brief.originalFacts;d.engine='DeepSeek 分类 · 本地排版'}
  if(brief.source===(brief.originalSource||s.source)){
   if(brief.url){d.url=brief.url;d.headline=brief.headline}
   if(brief.scan)d.scan=true
@@ -152,7 +155,7 @@ function managePage(){
  <div class="promptBlock" id="promptText">${esc(imagePrompt(s,artPage))}</div>
  <div class="imageButtons">${btn('copyImagePrompt','Copy','复制提示词','outline')}<label class="import">导入 9:16 成图<input id="userImage" type="file" accept="image/png,image/jpeg,image/webp"></label>
  ${existing?btn('restore','RotateCcw','恢复本地排版','flat'):''}</div>
- ${imageModel?'<p>点击生成会把上方提示词发送至 Google '+esc(imageModel)+'，可能产生费用。每次仅生成这一页。</p>'+btn('gemini','Sparkles','使用 Gemini 生成本页','primary'):'<p>可将提示词粘贴到 Gemini 后导回成图。直接调用需在本地服务中配置 GEMINI_API_KEY。</p>'}${msg}`)
+ ${imageModel?'<p>点击生成会把上方提示词发送至 OpenAI '+esc(imageModel)+'，可能产生费用。每次仅生成这一页。</p>'+btn('openai','Sparkles','用 OpenAI 生成本页 · 4K','primary'):'<p>本机 .env 中配置 OPENAI_API_KEY 后刷新即可使用 OpenAI 生图。</p>'}${msg}<div id="billLinks" hidden><a href="https://platform.openai.com/settings/organization/billing/overview" target="_blank" rel="noreferrer">查看 API 账单 ↗</a>　<a href="https://platform.openai.com/settings/organization/limits" target="_blank" rel="noreferrer">查看速率和用量上限 ↗</a></div>`)
  $('userImage').onchange=async e=>{
   if(!e.target.files[0])return
   modal.inert=true
@@ -168,9 +171,11 @@ async function replaceImage(blob,provider){
  s.art??={};s.art[artPage]={id,provider,width:pic.width,height:pic.height}
  edit();modal.close();render();toast('已替换本页，请重新核对并终审')
 }
-async function requestGemini(){
+async function requestOpenAI(){
  if(!imageModel||validate(s).length)throw Error('请检查生图设置和素材')
- const data=await api('image',{prompt:imagePrompt(s,artPage)})
+ let data
+ try{data=await api('image',{prompt:imagePrompt(s,artPage)})}
+ catch(e){if($('billLinks')&&/429|账单|额度/.test(e.message))$('billLinks').hidden=false;throw e}
  const bytes=Uint8Array.from(atob(data.data),c=>c.charCodeAt(0))
  await replaceImage(new Blob([bytes],{type:data.type}),data.model)
 }

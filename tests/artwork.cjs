@@ -10,7 +10,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  const shot=async(n)=>p.screenshot({path:'/private/tmp/caijian-doc/'+n+'.jpg'})
  await p.goto('http://127.0.0.1:4387')
  await p.waitForFunction(()=>online)
- await act('artwork');await shot('form')
+ await act('artwork');await act('stockExample');await shot('form')
  const facts=await p.inputValue('#vFacts')
  await p.fill('#vFacts',facts+'\n'+facts.split('\n')[0])
  assert.ok(await p.isDisabled('[data-act=commitArt]'))
