@@ -4,7 +4,7 @@ function assetsMenu(){
  return `<div class="acquire">
  ${btn('stocks','Layers','<span>股票信息可视化<small>只填行业名，生成产业图谱、硬件拆分或概念介绍</small></span>'+icon('ChevronRight'),'pickup')}
  ${btn('sina:2','Newspaper','<span>新浪财经新闻榜<small>自动带入原文要点，可写新闻或播客</small></span>'+icon('ChevronRight'),'pickup')}
- ${btn('scan:3','CalendarDays','<span>识别 App 截图<small>财经事件、芝麻 AI、同花顺热门板块</small></span>'+icon('ChevronRight'),'pickup')}
+ ${btn('scan:3','CalendarDays','<span>识别 App 截图<small>财经事件、芝麻 AI、新浪财经热门板块</small></span>'+icon('ChevronRight'),'pickup')}
  ${btn('market','ChartNoAxesCombined','<span>三大指数收盘速览<small>新浪财经日线 · 自动取数或选择交易日</small></span>'+icon('ChevronRight'),'pickup')}
  </div>`
 }
@@ -31,7 +31,7 @@ async function readStory(url,ranked){
  const d=await api('sina/story',{url})
  source({...d,scene:rankScene,source:ranked?'新浪财经 · 网页新闻榜':'新浪财经 · 公开原文'})
 }
-const scanHints=['同花顺 → A 股 → 板块 → 热门板块。请核对证券名称和代码。','选择芝麻 AI 生成的理财知识文案截图。','新浪财经 → 搜索 → 综合 → 新闻榜。选择原文或芝麻 AI 摘要截图。','新浪财经 → 图解热点 → 财经事件。选择含日期和一周事件的截图。','新浪财经 → 综合 → 新闻榜。选择要改写成播客的新闻原文截图。']
+const scanHints=['新浪财经 → A 股 → 板块 → 热门板块。请核对证券名称和代码。','选择芝麻 AI 生成的理财知识文案截图。','新浪财经 → 搜索 → 综合 → 新闻榜。选择原文或芝麻 AI 摘要截图。','新浪财经 → 图解热点 → 财经事件。选择含日期和一周事件的截图。','新浪财经 → 综合 → 新闻榜。选择要改写成播客的新闻原文截图。']
 function uploadScreen(scene=3){
  show('识别 App 截图',`<label for="scanScene">用于哪类内容</label><select id="scanScene">${options(scenes,scene)}</select>
  <p id="scanHint">${scanHints[scene]}</p>

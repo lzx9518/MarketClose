@@ -6,7 +6,7 @@ function stockStart(k=0,topic=''){
  show('股票信息可视化',`<div class="modes">${['产业图谱','硬件拆分','概念介绍'].map((name,i)=>btn('stockMode:'+i,null,'<b>'+name+'</b><small>'+['上中下游 · 每组至多四家','核心部件 · 虚线关联','一句话定义 · 公司清单'][i]+'</small>',i===k?'on':'')).join('')}</div>
  <label for="sector">行业或概念名</label><input id="sector" list="concepts" autocomplete="off" maxlength="24" value="${esc(topic)}" placeholder="例如${sectorExamples[k].join('、')}"><datalist id="concepts"></datalist>
  <div class="suggest">${sectorExamples[k].map((v,i)=>btn('sector:'+i,null,v,'flat')).join('')}</div>
- <small id="catalogHint">正在读取同花顺概念目录…</small>
+ <small id="catalogHint">正在读取新浪财经概念目录…</small>
  <p>DeepSeek 按行业整理 A 股、港股候选，新浪财经核对简称和代码。你可以先看排版，再确认业务分类。</p>
  <div class="route">${textModel?'本次仅调用 DeepSeek，可能消耗额度。OpenAI 生图另行确认。':'未配置 DEEPSEEK_API_KEY，可先用自选名单。'}</div>${msg}
  ${hasSolar?'<div class="sourceNote">'+btn('solar','Image','对比光伏实测成图与本地排版 · 不调用模型','flat')+'</div>':''}
@@ -19,7 +19,7 @@ function stockStart(k=0,topic=''){
  api('concepts').then(({list})=>{
   if(!hint.isConnected)return
   $('concepts').innerHTML=list.map(x=>'<option value="'+esc(x.name)+'"></option>').join('')
-  hint.textContent='同花顺 · '+list.length+' 个概念可选，也可直接输入行业名称'
+  hint.textContent='新浪财经 · '+list.length+' 个概念可选，也可直接输入行业名称'
  }).catch(()=>hint.textContent='概念目录暂不可用，仍可直接输入行业名称')
 }
 async function planStock(){
@@ -38,9 +38,9 @@ function showStockPlan(data){
 function evidenceView(d){
  const e=d.evidence
  if(!e)return ''
- const board=e.board&&/^https:\/\/q\.10jqka\.com\.cn\/gn\/detail\/code\/\d{6}\/$/.test(e.board)
+ const board=e.board&&/^https:\/\/vip\.stock\.finance\.sina\.com\.cn\/quotes_service\//.test(e.board)
  return '<details class="evidence"><summary>核对初稿来源 · '+e.items.length+' 家通过行情匹配'+(e.excluded?'，排除 '+e.excluded+' 条':'')+'</summary><p>'+
- (board?'<a href="'+esc(e.board)+'" target="_blank" rel="noopener">同花顺板块参考</a>。':'未读取到对应的同花顺板块明细。')+
+ (board?'<a href="'+esc(e.board)+'" target="_blank" rel="noopener">新浪财经板块参考</a>。':'未读取到对应的新浪财经板块明细。')+
  '下列为初稿匹配结果。业务归类来自 DeepSeek，需复核。后续手改的名单未联网复验。</p>'+
  e.items.map(q=>/^https:\/\/(?:stock\.)?finance\.sina\.com\.cn\//.test(q.url)?'<a target="_blank" rel="noopener noreferrer" href="'+esc(q.url)+'">'+esc(q.name+' '+q.code+' · '+q.date)+' ↗</a>':'').join('')+'</details>'
 }

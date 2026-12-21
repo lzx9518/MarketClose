@@ -114,7 +114,9 @@ test('429 根据细分原因提示，不重试，不回显原始消息',async()=
 })
 const {assemble,symbol,concepts,parseQuotes}=require('../stocks')
 test('概念去重和股票市场代码校验',()=>{
- assert.equal(concepts('<a href="https://q.10jqka.com.cn/gn/detail/code/301079/">光伏概念</a>'.repeat(2)).length,1)
+ const list=concepts('var data = '+JSON.stringify({gn_a:'gn_a,光伏,30,1,0,2.5,32,99',gn_b:'gn_b,风电,12,1,0,3.8,11,123',gn_bad:'gn_bad,空值,0,0,0,0,0,0'}))
+ assert.deepEqual(list.map(x=>x.name),['风电','光伏'])
+ assert.equal(list[1].change,'2.50')
  assert.equal(symbol('SZ000001'),'sz000001')
  assert.equal(symbol('HK00700'),'rt_hk00700')
  for(const code of ['SH000001','SZ399001','SH510050','HK00000','US12345','SH600000&foo'])assert.equal(symbol(code),undefined)

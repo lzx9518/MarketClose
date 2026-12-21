@@ -15,16 +15,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await p.goto('http://127.0.0.1:4387/#stocks')
   await p.fill('#sector','光伏')
   await p.screenshot({path:'/private/tmp/caijian-stock-input.png'})
-  await click('buildStock')
+  await click('go-search')
   assert.equal(await p.inputValue('#vFacts'),plan.facts)
   await p.waitForSelector('#proofPic')
-  assert.ok(await p.isDisabled('[data-act=commitArt]'))
+  assert.ok(await p.isDisabled('[data-act=go-local]'))
   await p.screenshot({path:'/private/tmp/caijian-stock-proof.png'})
   if(file){
    const images=await p.evaluate(async()=>{
     await document.fonts.ready
     const c=document.createElement('canvas'),small=document.createElement('canvas')
-    paintVertical(c,brief,0,2)
+    paintVertical(c,job.plan,0,2)
     small.width=675;small.height=1200
     small.getContext('2d').drawImage(c,0,0,675,1200)
     return [c,small].map(pic=>pic.toDataURL().split(',')[1])
@@ -32,17 +32,17 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    for(const [i,b] of images.entries())fs.writeFileSync(i?'../outputs/光伏产业链图谱-预览.png':'../outputs/光伏产业链图谱-本地4K.png',Buffer.from(b,'base64'))
   }
   await p.check('#verified')
-  await click('commitArt')
+  await click('go-local')
   await click('media')
   if(await p.locator('[data-act=openai]').count()){
    await click('openai');await p.waitForSelector('#billLinks:visible');assert.match(await p.innerText('#error'),/项目/)
   }
   await click('close')
   await p.setViewportSize({width:390,height:840})
-  await click('menu');await click('stocks')
-  await click('stockMode:1');await click('sector:0')
+  await click('menu');await p.click('dialog [data-act=new]');await click('go-type:0')
+  await click('go-kind:1');await click('go-pick')
   assert.equal(await p.inputValue('#sector'),'人形机器人')
-  assert.ok(await p.evaluate(()=>document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth+1))
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
   if(file){
    await p.goto('http://127.0.0.1:4387/#solar')
    await p.waitForFunction(()=>document.querySelector('.comparison img')?.naturalWidth===2160)

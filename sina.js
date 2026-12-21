@@ -104,7 +104,7 @@ function prepareScan(data,scene){
  const raw=data.sort((a,b)=>a.y-b.y||a.x-b.x).map(l=>l.t.trim()).filter(t=>t&&!/^(返回|关注|搜索|分享|评论|转发|收藏|首页|自选|我的|综合|新闻榜|芝麻AI摘要|新浪财经|\d\d?:\d\d)$/.test(t))
  if(!raw.length)throw Error('未读到文字，试试更清晰的截图。')
  const rows=scene===3?calendar(raw):raw
- const names=['同花顺 · 热门板块截图','芝麻 AI · 知识文案截图','新浪财经 · 新闻截图','新浪财经 · 财经事件截图','新浪财经 · 播客素材截图']
+ const names=['新浪财经 · 热门板块截图','芝麻 AI · 知识文案截图','新浪财经 · 新闻截图','新浪财经 · 财经事件截图','新浪财经 · 播客素材截图']
  const first=raw.find(t=>t.length>=5&&!/^\d/.test(t))||raw[0]
  const date=raw.join('\n').match(/(20\d{2})[-./年](\d\d?)[-./月](\d\d?)/)
  let day=dayOf()

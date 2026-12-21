@@ -4,11 +4,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  try{
  const p=await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true})
  p.setDefaultTimeout(4800)
+ await p.route(/\/api\/(generate|image|lesson|stocks)$/,r=>r.abort())
  const errors=[]
  p.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
  const act=async(k)=>p.locator('[data-act="'+k+'"]:visible').first().click()
  const shot=async(n)=>p.screenshot({path:'/private/tmp/caijian-doc/'+n+'.jpg'})
- await p.goto('http://127.0.0.1:4387')
+ await p.goto('http://127.0.0.1:4387/#editor')
  await p.waitForFunction(()=>online)
  await act('artwork');await act('stockExample');await shot('form')
  const facts=await p.inputValue('#vFacts')
@@ -49,7 +50,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  await p.setViewportSize({width:768,height:970});await shot('tablet')
  await p.setViewportSize({width:390,height:844});await shot('mobile')
  assert.ok(await p.evaluate(()=>document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth+1))
- await p.goto('file://'+path.resolve('财笺工作台.html'))
+ await p.setViewportSize({width:1280,height:850})
+ await p.goto('file://'+path.resolve('财笺工作台.html')+'#editor')
  await act('artwork');await act('view:refs')
  if(process.env.SOP_DOCX){
   await p.setInputFiles('#refFile',process.env.SOP_DOCX)

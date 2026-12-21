@@ -116,15 +116,26 @@ async function copyPrompt(b){
  }
 }
 const images=new Map()
+async function releaseArtwork(removed,kept){
+ const ids=rows=>rows.flatMap(d=>Object.values(d.art||{}).map(a=>a?.id).filter(Boolean))
+ const unused=new Set(ids(removed))
+ for(const id of ids(kept))unused.delete(id)
+ if(!unused.size)return
+ await imageStore([...unused],null)
+ for(const id of unused){images.get(id)?.close();images.delete(id)}
+}
 async function imageStore(id,blob){
  return new Promise((resolve,reject)=>{
   const req=indexedDB.open('caijian-artwork',1)
   req.onupgradeneeded=()=>req.result.createObjectStore('pictures')
   req.onerror=()=>reject(Error('无法打开本地图片库'))
   req.onsuccess=()=>{
-   const db=req.result,tx=db.transaction('pictures',blob?'readwrite':'readonly')
-   const store=tx.objectStore('pictures'),query=blob?store.put(blob,id):store.get(id)
-   tx.oncomplete=()=>{db.close();resolve(query.result)}
+   const db=req.result,tx=db.transaction('pictures',blob===undefined?'readonly':'readwrite')
+   const store=tx.objectStore('pictures')
+   let query
+   if(blob===null){for(const key of id)store.delete(key)}
+   else query=blob?store.put(blob,id):store.get(id)
+   tx.oncomplete=()=>{db.close();resolve(query?.result)}
    tx.onabort=()=>{db.close();reject(Error('本地图片存储失败'))}
   }
  })
@@ -169,6 +180,11 @@ async function replaceImage(blob,provider){
  const id=crypto.randomUUID()
  await imageStore(id,blob);images.set(id,pic)
  s.art??={};s.art[artPage]={id,provider,width:pic.width,height:pic.height}
+ if(s.productionNote){
+  const missing=Array.from({length:pageCount(s)},(_,i)=>s.art[i]?null:i+1).filter(Boolean)
+  if(missing.length)s.productionNote='第 '+missing.join('、')+' 页仍使用本地排版，可在配图制作中逐页补图。'
+  else delete s.productionNote
+ }
  edit();modal.close();render();toast('已替换本页，请重新核对并终审')
 }
 async function requestOpenAI(){

@@ -1,47 +1,123 @@
-const $=id=>document.getElementById(id), app=$('app'), modal=$('modal')
+const modal=document.getElementById('modal'),app=document.getElementById('app')
+const $=id=>(modal.open&&modal.querySelector('#'+CSS.escape(id)))||document.getElementById(id)
 const esc=t=>String(t??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=(name,size=17)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[name]+'</svg>'
 function btn(cmd,ic,label,cls='',tip=''){
  return '<button type="button" data-act="'+cmd+'" class="'+cls+'" '+(tip?'aria-label="'+esc(tip)+'" title="'+esc(tip)+'"':'')+'>'+(ic?icon(ic):'')+label+'</button>'
 }
 const logo='<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 11l8-5v20l-8 5zm10-5 8-5v20l-8 5zm10 6 8-5v14l-8 5z" fill="currentColor"/></svg>'
-let saved
-try{saved=JSON.parse(localStorage.getItem('caijian-v1'))}catch{}
+let saved,stored
+try{stored=localStorage.getItem('caijian-v1');saved=JSON.parse(stored)}catch{}
+function persist(rows,active){
+ const json=JSON.stringify({docs:rows,active:active.id})
+ if(localStorage.getItem('caijian-v1')!==stored)throw Error('其他页面已更改稿件，请刷新后重试。')
+ localStorage.setItem('caijian-v1',json)
+ stored=json
+}
 let docs=saved?.docs||[create(samples[0])],s=docs.find(x=>x.id===saved?.active)||docs[0],pending,online=false,remote=false,textModel=null,noticeTimer,saving=true
 function save(touch=false){
  if(touch)s.time=Date.now()
- try{localStorage.setItem('caijian-v1',JSON.stringify({docs,active:s.id}));saving=true}catch{saving=false}
+ try{persist(docs,s);saving=true}catch(e){if(saving)toast('未保存。'+e.message);saving=false}
  if($('saved'))$('saved').innerText=saving?'已保存至本机':'仅本次有效'
 }
 function toast(text){clearTimeout(noticeTimer);$('notice').textContent=text;noticeTimer=setTimeout(()=>$('notice').textContent='',3200)}
-const recent=()=>[...docs].sort((a,b)=>b.time-a.time)
-function list(all=false){
- return recent().slice(0,all?docs.length:5).map(d=>btn('open:'+d.id,d.approved?'FileCheck2':'FileText','<span>'+esc(d.title||'无标题稿件')+'</span>'+(all?'<small>'+scenes[d.scene]+' · '+(d.approved?'已终审':'草稿')+'</small>':''),'doc '+(d===s?'here':''))).join('')
+const recent=()=>docs.filter(x=>!x.sample||x.edited||x.approved||x.visual||x.trace?.length).sort((a,b)=>b.time-a.time)
+const binIcon='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>'
+const editTime=new Intl.DateTimeFormat('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})
+function description(d){
+ return esc(scenes[d.scene])+' · '+(d.approved?'已终审':'草稿')+(Number.isFinite(d.time)?' · '+editTime.format(d.time):'')
+}
+function docRow(d,place){
+ const box=place==='box',title=d.title||'无标题稿件'
+ const check=box?'<label class="docCheck"><input type="checkbox" name="draft" value="'+esc(d.id)+'" aria-label="选择《'+esc(title)+'》"></label>':''
+ const detail=box?'<small>'+description(d)+'</small>':place==='home'?'<small>'+esc(formats[d.scene])+'</small>':''
+ const open=btn('open:'+esc(d.id),d.approved?'FileCheck2':'FileText','<span>'+esc(title)+'</span>'+detail,'doc',title)
+ const remove=btn('remove:'+esc(d.id),null,binIcon,'trash','删除《'+title+'》')
+ return '<div class="docRow'+(d===s&&!studioPage?' currentDoc':'')+'">'+check+open+remove+'</div>'
+}
+function list(){
+ return recent().slice(0,5).map(d=>docRow(d,'side')).join('')||'<p class="minor">暂时没有稿件</p>'
+}
+function latestDocs(){
+ return recent().slice(0,3).map(d=>docRow(d,'home')).join('')||'<p>第一份作品生成后会保存在这里。</p>'
+}
+function showDrafts(){
+ const rows=recent()
+ if(!rows.length)return show('稿件箱','<p>暂无稿件。生成图文后会保存在当前浏览器中。</p>'+footer('new','开始创作'))
+ show('稿件箱','<div class="draftBar"><label class="docCheck"><input type="checkbox" id="selectAll">全选</label><small id="pickedCount" aria-live="polite"></small>'+btn('removePicked',null,binIcon+'删除所选','removePicked outline')+'</div><div class="draftRows">'+rows.map(d=>docRow(d,'box')).join('')+'</div>','draftBox')
+ const all=$('selectAll'),checks=[...modal.querySelectorAll('input[name=draft]')]
+ function updateSelection(){
+  const count=checks.filter(x=>x.checked).length
+  all.indeterminate=count>0&&count<rows.length
+  all.checked=count===rows.length
+  $('pickedCount').textContent=count?'已选 '+count+' / '+rows.length+' 篇':'共 '+rows.length+' 篇'
+  modal.querySelector('.removePicked').disabled=!count
+ }
+ all.onchange=()=>{for(const c of checks)c.checked=all.checked;updateSelection()}
+ for(const c of checks)c.onchange=updateSelection
+ updateSelection()
+}
+function confirmRemoval(ids){
+ const items=recent().filter(d=>ids.has(d.id))
+ if(!items.length)return
+ const dialog=document.createElement('dialog')
+ dialog.className='removeDialog'
+ dialog.setAttribute('aria-labelledby','removeTitle')
+ dialog.innerHTML='<h2 id="removeTitle">删除这 '+items.length+' 篇稿件？</h2><div class="removeList">'+
+ items.map(d=>'<div>'+esc(d.title||'无标题稿件')+'<small>'+description(d)+'</small></div>').join('')+
+ '</div><p>稿件会从稿件箱和最近编辑中同时删除，无法恢复。已下载的文件不受影响。</p><div role="alert" class="error"></div><footer><button class="outline" autofocus>取消</button><button class="confirmDelete">确认删除</button></footer>'
+ document.body.append(dialog)
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true})
+ dialog.querySelector('.outline').onclick=()=>dialog.close()
+ dialog.querySelector('.confirmDelete').onclick=()=>{
+  const keep=docs.filter(d=>!ids.has(d.id)),activeRemoved=ids.has(s.id)
+  if(!keep.length)keep.push(create(samples[0]))
+  const next=activeRemoved?keep[0]:s
+  try{
+   persist(keep,next)
+  }catch(e){
+   dialog.querySelector('.error').textContent='删除未完成。'+e.message
+   return
+  }
+  docs=keep;s=next;saving=true
+  dialog.close()
+  const box=modal.open&&modal.classList.contains('draftBox'),drawer=modal.open&&modal.classList.contains('drawer')
+  if(activeRemoved&&!studioPage){
+   artPage=0
+   startPage()
+  }
+  app.querySelector('#recent').innerHTML=list()
+  const latest=app.querySelector('.latest')
+  if(latest)latest.innerHTML=latestDocs()
+  if(box)showDrafts()
+  else if(drawer)show('工作台菜单',nav(),'drawer')
+  else toast('已删除 '+items.length+' 篇稿件')
+  releaseArtwork(items,keep).catch(()=>toast('稿件已删除，部分本地图片缓存未清理。'))
+ }
+ dialog.showModal()
 }
 const nav=()=>`<div class="nav">
  <div class="brand">${logo}财笺 <b>Studio</b></div>
  <div class="menu">
- ${btn('home','PanelsTopLeft','创作工作台','active')}
- ${btn('artwork','Image','生图工作流')}
- ${online?btn('stocks','Layers','股票信息图'):''}
- ${btn('topics','Radar','选题库')}
- ${online?btn('sina:2','Newspaper','新浪财经榜'):''}
+ ${btn('new','Plus','新建创作',studioPage?'active':'')}
  ${btn('drafts','FolderOpen','稿件箱')}
- ${btn('flow','Workflow','工作流')}
+ ${!studioPage?btn('flow','Workflow','当前稿件记录'):''}
+ ${btn('tools','Layers','更多工具')}
  </div>
  <div class="history"><div class="minor">最近编辑</div><div id="recent">${list()}</div></div>
  <div class="bottom">${btn('config','Settings2','生成设置')}${btn('guide','CircleHelp','使用指南')}
- <div class="person"><span>罗</span><div>罗智心<small>个人工作空间</small></div></div></div>
+ </div>
 </div>`
 const status=()=>s.approved?'已终审':validate(s).length?'待修正':'待终审'
 function render(){
+ studioPage=false
  artPage=Math.min(artPage,pageCount(s)-1)
  app.innerHTML=`<aside>${nav()}</aside>
  <div class="right">
- <header><div>${btn('menu','Menu','','mobile','打开菜单')}<span class="desk">个人空间</span><span class="mobile">财笺 Studio</span>${icon('ChevronRight',14)}<strong>创作工作台</strong></div>
+ <header><div>${btn('menu','Menu','','mobile','打开菜单')}<span class="desk">财笺 Studio</span><span class="mobile">财笺 Studio</span>${icon('ChevronRight',14)}<strong>创作工作台</strong></div>
  <div>${icon('CloudCheck',16)}<span id="saved"></span><i></i>${btn('config','Database',remote?'DeepSeek 文案':'本地模式','flat')}</div></header>
- <main><div class="top"><h1>财经图文工作台</h1><div class="actions">${btn('topics','Plus','新建任务','outline')}${btn('review','Download','审核并导出','primary')}</div></div>
- <div id="steps"></div>
+ <main><div class="top"><h1>财经图文工作台</h1><div class="actions">${btn('new','Plus','新建创作','outline')}${s.visual?btn('movie','Headphones',s.scene===4?'合成播客视频':'添加配乐','outline'):''}${btn('review','Download','审核并导出','primary')}</div></div>
+ <div id="steps"></div><div id="productionNote" role="status">${esc(s.productionNote)}</div>
  <div class="columns">
  <section class="editor">
  <div class="row"><h2>${icon('FilePenLine',19)}稿件编辑</h2>${btn('regen','Sparkles','重新生成','flat')}</div>
@@ -62,8 +138,7 @@ function render(){
 }
 function update(){
  const errors=validate(s)
- const st=['选题确认','素材整理','文案生成',s.visual?'配图制作':'海报排版','人工终审']
- $('steps').innerHTML=st.map((t,i)=>btn(i===4?'review':'flow:'+i,null,'<span class="step '+(i===4&&!s.approved?'pending':'')+'">'+(i===4&&!s.approved?'5':icon('Check',14))+'</span>'+t,'flat')).join('<div class="connector"></div>')
+ $('steps').innerHTML=progress(3)
  $('tc').textContent=s.title.length+' / 36';$('bc').textContent=s.body.length+' 字'
  $('quality').innerHTML=`<button class="check ${errors.length?'bad':''}" data-act="check"><span>${icon(errors.length?'ShieldAlert':'ShieldCheck',20)}<b>内容检查</b></span><span>${errors.length?errors.length+' 项待修正':s.approved?'人工终审通过':'规则检查通过'}${icon('ChevronRight',15)}</span></button>
  ${errors.length?'<p class="error">'+errors.map(esc).join('，')+'</p>':''}`
@@ -79,7 +154,7 @@ function show(title,html,cls=''){
 const footer=(cmd,label,ic='ArrowRight')=>'<footer>'+btn(cmd,ic,label,'primary')+'</footer>'
 const msg='<div id="error" class="error" role="alert"></div>'
 function topics(){
- show('新建创作任务',`${assetsMenu()}<div class="bar">${btn('manual','SquarePen','录入素材','outline')}${btn('feed','Rss','采集统计局选题','outline')}</div>${msg}<div id="feed"></div>
+ show('更多工具',`<div class="bar">${btn('market',null,'三大指数收盘','outline')}${btn('artwork',null,'高级排版','outline')}${btn('new',null,'新建创作','outline')}</div><div class="bar">${btn('manual','SquarePen','录入素材','outline')}${btn('feed','Rss','采集统计局选题','outline')}</div>${msg}<div id="feed"></div>
  <div class="replay">${btn('replay','Play','Agent 纠错回放','outline')}<small>模拟模型输出 · 实际运行校验规则</small></div><p>示例选题 · 模拟数据</p>
  ${samples.map((item,i)=>btn('sample:'+i,['ChartNoAxesCombined','BookOpen','Newspaper','CalendarDays','Headphones'][i],'<span>'+esc(item.topic)+'</span><small>'+scenes[i]+'</small>'+icon('ChevronRight',14),'item')).join('')}`)
 }
@@ -101,7 +176,8 @@ function source(o,editing=false){
 function review(){
  const errors=validate(s)
  show('审核并导出',`<div class="review"><canvas id="mini"></canvas><div><h3>${esc(s.title)}</h3><p>${esc(s.source)} · ${s.date}${s.sample?' · 模拟数据':''}</p><div class="read">${esc(s.body)}</div></div></div>
- <h3>原始素材</h3>${originDetails(s)}${evidenceView(s)}<div class="read">${esc(s.originalFacts||s.facts)}</div>
+ <h3>已确认素材</h3>${originDetails(s)}${evidenceView(s)}<div class="read">${esc(s.facts)}</div>
+ ${s.originalFacts&&s.originalFacts!==s.facts?'<details><summary>对照导入时的原文</summary><div class="read">'+esc(s.originalFacts)+'</div></details>':''}
  ${errors.length?'<p class="error">'+errors.map(esc).join('<br>')+'</p>'+footer('close','返回修改','PencilLine'):`<p>规则检查通过。请人工核对名称、数字对应关系、时间及海报摘要。${s.sample?'演示内容不可作为真实资讯发布。':''}</p>
  <label class="confirm"><input id="ok" type="checkbox" ${s.approved?'checked':''}>我已核对全部图片、正文与来源，确认${s.sample?'仅作演示':'导出'}</label>
  ${msg}${footer('export','导出图文包 ZIP','Download')}`}`)
@@ -144,7 +220,7 @@ function config(){
  const status=textModel?'文案模型已配置。生成时仅发送选题、来源、日期、素材和必要的修订记录，可能产生费用。':online?'在项目 .env 内填写 DEEPSEEK_API_KEY 后重启服务。':'当前打开的是离线文件。<a href="http://127.0.0.1:4387/" target="_blank" rel="noopener">打开本机工作台</a> 使用已配置的模型。'
  show('生成设置',`<label for="mode">文案引擎</label><select id="mode"><option value="local">本地模板 · 离线可用</option><option value="remote" ${textModel?'':'disabled'} ${remote?'selected':''}>DeepSeek · ${esc(textModel||'未连接')}</option></select>
  <p>${status}</p><p>本地模板不调用模型。DeepSeek 初稿会先通过数字和用语检查，必要时退回修订一次，再由你终审。</p>
- <h3>生图引擎</h3><p>${esc(imageModel||'未配置 OPENAI_API_KEY')}。股票图由 DeepSeek 整理名单并在本地排版。只有在「配图制作」里确认调用 OpenAI 时才会发送本页提示词。</p>${footer('set','应用设置','Check')}`)
+ <h3>生图引擎</h3><p>${esc(imageModel||'未配置 OPENAI_API_KEY')}。股票图由 DeepSeek 整理名单并在本地排版。选择 AI 图文时按预告页数发送提示词到 OpenAI，也可只用本地排版。</p>${footer('set','应用设置','Check')}`)
 }
 function chooseEngine(enabled){
  remote=!!textModel&&enabled
@@ -163,7 +239,7 @@ async function run(item,again=false){
   result=await api('generate',obj)
  }
  const d={...create(item),...result,edited:false,approved:false,reviewedAt:null,trace:result.trace||[]}
- if(d.visual){delete d.art;d.title=item.title;if(!remote)d.body=(again?'根据已确认的清单整理。\n':'')+item.facts}
+ if(d.visual){delete d.art;delete d.productionNote;d.title=item.title;if(!remote)d.body=(again?'根据已确认的清单整理。\n':'')+item.facts}
  docs.unshift(d);s=d;artPage=0;save();modal.close();render();toast('新稿已保存 · '+s.engine)
 }
 let feed=[]
@@ -192,7 +268,10 @@ async function act(cmd,b){
  case 'media':if(validate(s).length){toast('请先修正稿件错误');break}managePage();break
  case 'openai':await requestOpenAI();break
  case 'restore':delete s.art[artPage];edit();modal.close();render();break
- case 'menu':show('个人空间',nav(),'drawer');break
+ case 'menu':show('工作台菜单',nav(),'drawer');break
+ case 'new':modal.close();startPage();break
+ case 'movie':moviePanel();break
+ case 'tools':modal.close();topics();break
  case 'home':case 'close':modal.close();break
  case 'topics':topics();break
  case 'sina':await loadNews(+arg);break
@@ -227,9 +306,11 @@ async function act(cmd,b){
  $('feed').innerHTML='<p>国家统计局 · 按发布日期排序</p>'+feed.map((o,i)=>btn('story:'+i,'Newspaper','<span>'+esc(o.topic)+'</span><small>'+o.date+'</small>','item')).join('');break}
  case 'story':{const o=feed[+arg];source({...o,...await api('story',{path:o.path})});break}
  case 'config':config();break
- case 'set':chooseEngine($('mode').value==='remote');modal.close();render();toast(remote?'已切换到 DeepSeek':'已切换到本地模板');break
+ case 'set':chooseEngine($('mode').value==='remote');modal.close();if(!studioPage)render();else if($('generateOptions'))refreshOptions();toast(remote?'已切换到 DeepSeek':'已切换到本地模板');break
  case 'theme':if(s.theme!==+arg){s.theme=+arg;edit();render()}break
- case 'drafts':show('稿件箱',list(true));break
+ case 'drafts':showDrafts();break
+ case 'remove':confirmRemoval(new Set([arg]));break
+ case 'removePicked':confirmRemoval(new Set([...modal.querySelectorAll('input[name=draft]:checked')].map(x=>x.value)));break
  case 'open':artPage=0;s=docs.find(x=>x.id===arg);modal.close();render();break
  case 'copy':{
  const value=(s.sample?'【模拟数据，仅供演示】\n':'')+s.title+'\n\n'+s.body
@@ -240,14 +321,15 @@ async function act(cmd,b){
  case 'review':review();break
  case 'export':await exportDoc();break
  case 'check':show('内容检查','<p>只检查数字是否出现于素材、部分涨跌幅对应关系、常见乱码和高风险用语。请人工复核语义和来源。</p><div class="read">'+esc(s.facts)+'</div><p class="'+(validate(s).length?'error':'')+'">'+esc(validate(s).join('，')||'规则检查通过，未发现上述问题。')+'</p>'+btn('source','Layers','查看或更新素材','outline')+footer('close','返回编辑','PencilLine'));break
- case 'guide':show('使用指南','<h3>从新浪财经取材</h3><p>在新建任务里选新浪财经新闻榜，点击标题后核对原文摘录。也可识别新闻、财经事件或芝麻 AI 截图。网页榜不等同于 App 榜单。三大指数支持按交易日取数。</p><h3>生图工作流</h3><p>选择股票信息图，输入行业生成名单，复核后保存排版稿。可逐页导入成图或调用 OpenAI，终审后打包下载。</p><h3>从一份收盘稿开始</h3><p>打开「新建任务」，选择示例、采集公开选题或录入资料。核对来源和数据，再确认生成。</p><h3>试一次错误拦截</h3><p>在收盘示例正文中将 +1.28% 改成 +9.99%，观察内容检查和终审如何拦截。也可在新建任务里选择「Agent 纠错回放」。恢复数字，再点「审核并导出」。</p><h3>检查运行过程</h3><p>在工作流中展开每一步查看实际输入与输出。稿件仅保存在当前浏览器，导出后不会自动发帖。</p>'+footer('topics','新建任务','Plus'));break
+ case 'guide':show('使用指南','<h3>新建创作</h3><p>先选内容类型。股票图只需填行业，新闻和播客可从新浪财经榜点选，理财课及日历可直接粘贴截图。</p><h3>确认素材</h3><p>检查日期、来源与要点。每次收费调用前都会标注模型。也可选本地模板，不调用生图模型。</p><h3>预览与导出</h3><p>可编辑正文，换图，导入音乐或豆包音频合成视频。核对图文后导出 ZIP。稿件箱可勾选多篇删除。最近编辑中的删除也会移除稿件箱里的原稿。</p>'+footer('new','新建创作','Plus'));break
  }
 }
 function edit(){s.edited=true;s.approved=false;delete s.reviewedAt;save(true)}
-document.addEventListener('input',e=>{if(['body','title'].includes(e.target.id)){s[e.target.id]=e.target.value;if(e.target.id==='title'&&s.art){delete s.art;toast('标题已改，配图恢复为本地排版');const a=document.querySelector('.artMeta');if(a)a.textContent='本地排版'}edit();update()}})
+document.addEventListener('input',e=>{if(['body','title'].includes(e.target.id)){s[e.target.id]=e.target.value;if(e.target.id==='title'&&s.art){delete s.art;delete s.productionNote;$('productionNote').textContent='';toast('标题已改，配图恢复为本地排版');const a=document.querySelector('.artMeta');if(a)a.textContent='本地排版'}edit();update()}})
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-act]')
- if(!b||b.disabled)return
+ if(!b||b.disabled||busyFlow)return
+ if(b.dataset.act.startsWith('go-')){await wizardAction(b);return}
  const busy=['newsItem','linkStory','makeMarket','generate','again','feed','story','export','openai','buildStock'].includes(b.dataset.act.split(':')[0])
  const html=b.innerHTML
  if(busy){if($('error'))$('error').textContent='';b.disabled=true;b.textContent='处理中…';modal.inert=true}
@@ -257,26 +339,33 @@ document.addEventListener('click',async e=>{
  }finally{if(busy){b.disabled=false;b.innerHTML=html;modal.inert=false}}
 })
 modal.oncancel=e=>{if(modal.inert)e.preventDefault()}
-render();document.fonts.ready.then(()=>drawPage($('art'),s,artPage))
+app.innerHTML='<main><h1>财笺 Studio</h1><p>正在打开创作工作台…</p></main>'
+document.fonts.ready.then(()=>{if($('art'))drawPage($('art'),s,artPage)})
 function openSection(){
+ if(busyFlow)return
+ if(modal.open)modal.close()
+ if(!location.hash||location.hash==='#new')return startPage()
+ if(location.hash==='#stocks')return selectType(0)
+ if(location.hash==='#lesson')return selectType(1)
+ if(location.hash==='#podcast')return selectType(4)
+ if(location.hash==='#sina')return selectType(2)
+ if(location.hash==='#scan')return selectType(3)
+ if(location.hash==='#solar'||location.hash==='#settings')startPage()
+ else render()
  if(location.hash==='#solar'&&online)solarPreview()
- if(location.hash==='#stocks')stockStart()
+
  if(location.hash==='#settings')config()
- if(online&&location.hash==='#sina')loadNews()
+
  if(online&&location.hash==='#market')marketPanel()
- if(online&&location.hash==='#scan')uploadScreen(3)
+
  if(location.hash==='#artwork'&&online&&!s.visual&&!s.scene&&!s.scan)return stockStart()
  if(location.hash==='#artwork'||location.hash==='#references')openBrief(undefined,location.hash==='#references'?'refs':'local')
 }
 window.addEventListener('hashchange',openSection)
 if(location.protocol.startsWith('http'))api('config').then(x=>{online=!!x.studio;hasSolar=!!x.solar;scanReady=!!x.ocr;textModel=x.textModel;hasRefs=!!x.refs;imageModel=x.imageModel
- if(online)document.querySelector('aside .menu').insertAdjacentHTML('beforeend',btn('stocks','Layers','股票信息图')+btn('sina:2','Newspaper','新浪财经榜'))
+ sinaMac=!!x.sinaMac
  let localOnly=false
  try{localOnly=localStorage.getItem('caijian-engine')==='local'}catch{}
- if(!modal.open&&textModel&&!localOnly){
-  remote=true
-  const control=document.querySelector('header [data-act="config"]')
-  control.innerHTML=icon('Database')+'DeepSeek 文案'
- }
+ remote=!!textModel&&!localOnly
 }).catch(()=>{}).finally(openSection)
 else openSection()

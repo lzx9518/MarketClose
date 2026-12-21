@@ -24,7 +24,7 @@ const {resolve}=require('node:path')
   assert.doesNotMatch(await p.innerText('dialog'),/Dify/)
   await click('set')
   if(cfg.textModel){
-   await click('topics');await click('sample:2')
+   await click('tools');await click('sample:2')
    assert.match(await p.innerText('dialog'),/DeepSeek/)
    await click('generate')
    await p.waitForSelector('dialog[open]',{state:'hidden'})

@@ -2,37 +2,34 @@ const {read,dayOf}=require('./sina')
 const {deepJSON,textModel}=require('./editor')
 const groups=['上游','中游','下游']
 const titles=['产业链图谱','核心部件图解','概念图解']
-const boardRoot='https://q.10jqka.com.cn/gn/'
-const clean=s=>s.replace(/<[^>]+>/g,'').replace(/&nbsp;|\s+/g,' ').trim()
+const boardRoot='https://vip.stock.finance.sina.com.cn/'
 const norm=s=>s.replace(/[（(].*?[)）]|概念|板块|行业|产业链|\s/g,'').toLowerCase()
 let catalog
-function concepts(html){
- const result=new Map()
- for(const m of html.matchAll(/\/gn\/detail\/code\/(\d{6})\/["'][^>]*>([^<]+)<\/a>/gi)){
-  const label=clean(m[2])
-  if(label.length<=25&&!/^[\d.]+$/.test(label))result.set(m[1],label)
- }
- return [...result].map(([id,name])=>({id,name}))
+function concepts(raw){
+ const start=raw.indexOf('{'),end=raw.lastIndexOf('}')
+ if(start<0||end<=start)return []
+ const list=Object.entries(JSON.parse(raw.slice(start,end+1))).flatMap(([id,line])=>{
+  const [key,name,,,,change,,amount]=String(line).split(',')
+  if(!/^gn_[a-z0-9_]+$/i.test(id)||id!==key||!name||name.length>24||!Number.isFinite(+change)||!(+amount>0))return []
+  return [{id,name,change:Number(change).toFixed(2),amount:Number(amount)}]
+ })
+ return list.sort((a,b)=>b.amount-a.amount)
 }
 async function boards(){
  if(catalog?.expires>Date.now())return catalog.list
- const list=concepts(await read(boardRoot,null,6))
- if(!list.length)throw Error('同花顺概念目录暂不可用，仍可自行输入行业。')
- catalog={expires:Date.now()+3600000,list}
+ const list=concepts(await read(boardRoot+'q/view/newFLJK.php?param=class',null,7))
+ if(!list.length)throw Error('新浪财经公开概念目录暂不可用，仍可输入行业名。')
+ catalog={expires:Date.now()+300000,list}
  return list
 }
 async function context(topic){
  try{
-  const names=await boards()
-  const hit=names.find(x=>norm(x.name)===norm(topic))||names.find(x=>x.name===topic)
+  const hit=(await boards()).find(x=>norm(x.name)===norm(topic))
   if(!hit)return null
-  const url=boardRoot+'detail/code/'+hit.id+'/'
-  const html=await read(url,null,5)
-  const header=html.match(/<h3>([^<]+)<span>\d+<\/span>/)?.[1]
-  if(!header||norm(header)!==norm(hit.name))return null
-  const candidates=[...html.matchAll(/stockpage\.10jqka\.com\.cn\/(\d{6})"[^>]*>([^<]+)<\/a>/g)].slice(0,15).map(m=>[m[1],clean(m[2])])
-  const definition=clean(html.match(/<h4>定义<\/h4>\s*<p[^>]*>(.*?)<\/p>/s)?.[1]||'').slice(0,300)
-  return {name:hit.name,url,candidates,definition}
+  const url=boardRoot+'quotes_service/api/json_v2.php/Market_Center.getHQNodeData?page=1&num=60&sort=symbol&asc=1&node='+hit.id+'&symbol=&_s_r_a=page'
+  const rows=JSON.parse(await read(url,null,7))
+  const candidates=rows.filter(r=>/^\d{6}$/.test(r.code)&&r.name).map(r=>[r.code,r.name]).slice(0,60)
+  return candidates.length?{name:hit.name,url,candidates}:null
  }catch{return null}
 }
 const rules=[
